@@ -1,0 +1,43 @@
+/* Week 49 (#11745, #11747): the agent chat's Details sidebar became icon buttons at the right end of the chat's bar
+   (agent/agent-summary-sidebar.tsx AgentDetailsButtons; ui/page-bar.tsx: absolute, top 0, min-h 48, px 8). Buttons:
+   quiet, 32px, gap 2; pinned = secondary. In order, each only when it has something: Getting Started (piFlag),
+   Progress (piListCheck), Context (piFiles + its count, 12px tabular), Memory (faBrain). Hover previews the pop-out
+   after 120ms, a click pins it. Pop-out: PopoverContent align end, 320px, max 512 high, 1px border, radius 10,
+   shadow-md, 4px under the button. Context: wrapper pt 8; created groups (px 8, pb 8, gap 8) with headings 11/500
+   muted (px 8, pb 2): Skills, Workflows, Data tables, Dashboard widgets, Request views, Metrics, Files; rows rounded-lg
+   8x6 with a 24px muted tile (14px icon), the title 12/500, an optional Draft or Live badge (10px); then the context
+   items (px 8, pb 8): rows 8x8, tile, title 12/500, subtitle 12 muted, an 8px status dot. */
+.dbar { position: absolute; right: 8px; top: 8px; display: flex; align-items: center; gap: 2px; z-index: 6; }
+.db { height: 32px; min-width: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; border: 1px solid transparent; color: hsl(var(--muted-foreground)); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.db.n { padding: 0 13px; }
+.db svg { width: 14px; height: 14px; }
+.db.hov { background: hsl(var(--accent)); color: hsl(var(--foreground)); }
+.db.pin { background: hsl(var(--secondary)); border-color: hsl(var(--secondary)); color: hsl(var(--foreground)); }
+.dpop { position: absolute; right: 8px; top: 44px; width: 320px; background: #fff; border: 1px solid hsl(var(--border)); border-radius: 10px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -2px rgb(0 0 0 / .1); padding-top: 8px; z-index: 7; transform-origin: top right; }
+.dpop .grp { display: flex; flex-direction: column; gap: 8px; padding: 0 8px 8px; }
+.dpop h3 { margin: 0; padding: 0 8px 2px; font-size: 11px; line-height: 16px; font-weight: 500; color: hsl(var(--muted-foreground)); }
+.dpop .rw { display: flex; align-items: center; gap: 8px; border-radius: 12px; padding: 6px 8px; }
+.dpop .rw.hov { background: hsl(var(--muted)); }
+.dpop .tile { width: 24px; height: 24px; flex: none; border-radius: 10px; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); display: grid; place-items: center; }
+.dpop .tile svg, .dpop .tile img { width: 14px; height: 14px; }
+.dpop .rw b { flex: 1; min-width: 0; font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dpop .rw .tx2 { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dpop .rw .tx2 small { font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); }
+.dpop .bdg { flex: none; border-radius: 8px; border: 1px solid hsl(var(--success) / .3); background: hsl(var(--success) / .1); color: hsl(var(--success)); padding: 0 6px; font-size: 10px; line-height: 16px; font-weight: 500; }
+.dpop .ci { padding: 0 8px 8px; }
+.dpop .ci .rw { padding: 8px; }
+.dpop .dot { width: 8px; height: 8px; border-radius: 999px; background: hsl(var(--success)); flex: none; }
+/* A presented file in the chat (agent/artefacts/artefact-resource-card.tsx): 66px card, rounded-lg border bg-background,
+   a tilted paper tile in an 80px slot (48x70, -9deg, down 12px, border, shadow-sm, a 16px muted icon), the file name
+   14/500 over "Document / PDF" 12 muted, and an outline Download button (piDownload 14px) 16px from the right. */
+.fcard { height: 66px; display: flex; align-items: center; overflow: hidden; border-radius: 12px; border: 1px solid hsl(var(--border)); background: hsl(var(--background)); margin: 8px 0; }
+.fcard.hov { background: hsl(var(--muted)); }
+.fcard .slot { width: 80px; flex: none; display: flex; align-items: center; justify-content: center; padding-left: 12px; }
+.fcard .paper { width: 48px; height: 70px; transform: translateY(12px) rotate(-9deg); display: flex; align-items: flex-start; justify-content: center; padding-top: 16px; border-radius: 12px; border: 1px solid hsl(var(--border)); background: hsl(var(--background)); box-shadow: 0 1px 2px rgb(0 0 0 / .05); color: hsl(var(--muted-foreground)); }
+.fcard.hov .paper { transform: translateY(12px) rotate(-6deg); }
+.fcard .paper svg { width: 16px; height: 16px; }
+.fcard .ft { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 12px 12px 12px 0; }
+.fcard .ft b { font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fcard .ft small { font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); }
+.fcard .dl { margin-right: 16px; height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 10px; border: 1px solid hsl(var(--input)); background: hsl(var(--background)); font-size: 14px; font-weight: 500; }
+.fcard .dl svg { width: 14px; height: 14px; }

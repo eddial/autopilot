@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Ask the Agent for a funnel or a doughnut</title>
+<link rel="stylesheet" href="clip.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="chapter.css">
+<link rel="stylesheet" href="parts/agent-page.css">
+<link rel="stylesheet" href="parts/details.css">
+<style>
+  /* #11340: funnel, pie, doughnut and split bar in the chart library the live widgets draw from
+     (components/charts/parts-chart.tsx, lib/charts/parts.ts). Gated by live-widgets only. The Agent builds one with
+     lleverage_create-live-widget; tool-meta.ts has no entry for it, so the step reads "Lleverage Create Live Widget"
+     with the wrench. After the write the chat draws the widget itself (agent/widgets/live-widget-chat-card.tsx):
+     Card size sm (rounded-lg border bg-card p-4) around the LiveWidgetCard: title 14/500, "Data from <time>" 12 muted,
+     gap 12. Funnel: an <ol> of rows, grid 35% | 1fr | auto, gap 12, py 8; the bar a centred rect 20px high, rx 2,
+     chart-1 (#467891), its width the share of the widest; the value 12px, then from the second row the share of the
+     stage before, muted, in brackets. Doughnut: 144px svg (viewBox 120, outer 56, inner 32), slices from 12 o'clock
+     clockwise, largest first, a 1px card stroke, series colours sky teal amber plum rose and slate for Other (the
+     sixth part); the total 13/600 in the middle; the legend beside it: 10px dot, label, value, share muted. */
+  .split { position: absolute; inset: 0; display: flex; }
+  .split .ap { position: relative; flex: 1; min-width: 0; }
+  .stp .wr { width: 16px; height: 16px; display: grid; place-items: center; color: hsl(var(--muted-foreground)); }
+  .stp .wr svg { width: 12px; height: 12px; }
+  .ghostb { position: absolute; right: 12px; top: 10px; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: hsl(var(--muted-foreground)); z-index: 2; }
+  .ghostb svg { width: 14px; height: 14px; }
+  .cmp .tx { white-space: normal; }
+  .lw { border: 1px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--card)); padding: 16px; display: flex; flex-direction: column; gap: 12px; margin: 8px 0; }
+  .lw .cap b { display: block; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .lw .cap small { display: block; font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); }
+  .fun { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .fun li { display: grid; grid-template-columns: minmax(0, 35%) minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 12px; font-size: 12px; line-height: 16px; }
+  .fun .tr { height: 20px; position: relative; }
+  .fun .tr i { position: absolute; top: 0; height: 20px; border-radius: 2px; background: #467891; }
+  .fun .v { display: flex; justify-content: flex-end; gap: 4px; font-variant-numeric: tabular-nums; min-width: 74px; }
+  .fun .v em { font-style: normal; color: hsl(var(--muted-foreground)); }
+  .parts { display: flex; align-items: center; gap: 16px; }
+  .parts svg.dn { width: 144px; height: 144px; flex: none; }
+  .parts ul { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .parts li { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; line-height: 16px; }
+  .parts li i { width: 10px; height: 10px; border-radius: 999px; flex: none; }
+  .parts li .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .parts li .v { display: flex; gap: 8px; font-variant-numeric: tabular-nums; }
+  .parts li .v em { font-style: normal; color: hsl(var(--muted-foreground)); }
+</style></head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="app" id="app">
+      <div id="sb"></div>
+      <main class="panel">
+        <div class="split">
+          <div class="ap">
+            <span class="ap-title" id="ttl">New chat <span data-fa="faChevronDown"></span></span><span class="ghostb" id="ghostb" data-fa="faGhost"></span>
+            <div class="convo col" id="convo">
+              <div class="um" id="um"><span class="uav">EV</span><div class="uc"><div class="ub" id="ub"></div></div></div>
+              <div class="am" id="am"><span class="aav" id="aav"></span><div class="ac">
+                <div class="sth"><span class="mk" id="mk"></span><span class="lbl shim" id="lbl">Working</span><span class="chev" data-lu="chevronRight"></span></div>
+                <div class="stp" id="s1"><span class="wr" data-lu="wrench"></span>Lleverage Create Live Widget</div>
+                <div class="lw" id="w1"><div class="cap"><b>Orders this month, by stage</b><small>Data from today at 09:14</small></div><ol class="fun" id="fun"></ol></div>
+                <div class="stp" id="s2"><span class="wr" data-lu="wrench"></span>Lleverage Create Live Widget</div>
+                <div class="lw" id="w2"><div class="cap"><b>Open orders, by customer</b><small>Data from today at 09:14</small></div><div class="parts"><svg class="dn" viewBox="0 0 120 120" id="dn"></svg><ul id="lg"></ul></div></div>
+                <p id="rep" style="margin-top:8px"></p>
+              </div></div>
+            </div>
+            <div class="foot col">
+              <div class="cmp" id="cmp"><span class="cb32" data-lu="plus"></span><div class="tx" id="tx"></div><span class="cb32" id="cb"></span></div>
+              <div class="under"><span class="l"><span data-fa="faFolder"></span>Order intake</span><span class="r"><b>Sonnet 5.5</b> Medium <span data-lu="chevronDown"></span></span></div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+<script src="fa-icons.js"></script>
+<script src="app.js"></script>
+<script src="clip.js"></script>
+<script src="chapter.js"></script>
+<script>
+  CHAPTER({ n: 1, total: 6, module: "Pages", footerLeft: "Feature Drop · Week 49",
+    title: "Ask the Agent for a funnel<br><em>or a doughnut.</em>",
+    line: "Live widgets can be a funnel, a pie, a doughnut or a split bar. Ask the Agent in plain words and it builds the chart from your data table." });
+  const D = 14.6;
+  window.HOLDS = [[8.3, 0.8], [10.6, 0.9], [14.4, 1.3]];
+  const { $, $$, p, out, io, type } = C;
+  $("#sb").outerHTML = APP.sidebar("New chat", "Order intake", { rows: [["New chat", {}], ["Weekly order report", {}], ["This morning's order emails", {}], ["Kuipers Hout delivery date", { dot: "new" }],
+    ["Invoices waiting on a PO", { files: true }], ["Daily open orders", { clock: true }]] });
+  $$("[data-fa]").forEach((el) => (el.innerHTML = fa(el.dataset.fa)));
+  $$("[data-lu]").forEach((el) => (el.innerHTML = lu(el.dataset.lu)));
+  $("#aav").innerHTML = APP.logo(); $("#mk").innerHTML = APP.loader(20);
+  // Funnel: stages in the order sent; the share is of the stage before.
+  const ST = [["Received", 412], ["Checked", 388], ["Confirmed", 351], ["Invoiced", 306]];
+  $("#fun").innerHTML = ST.map(([n, v], i) => { const w = Math.max(1, (v / ST[0][1]) * 100);
+    return `<li><span>${n}</span><span class="tr"><i data-w="${w}" style="left:${(100 - w) / 2}%;width:${w}%"></i></span><span class="v"><span>${v}</span>${i ? `<em>(${Math.round((v / ST[i - 1][1]) * 100)}%)</em>` : ""}</span></li>`; }).join("");
+  // Doughnut: largest first, the sixth part is Other.
+  const COL = ["#467891", "#3a786e", "#996e33", "#764b8b", "#96404f", "#525f7a"];
+  const PT = [["Van Dijk Metaal", 38], ["Kuipers Hout", 31], ["Smit Elektro", 27], ["Bakker Installatietechniek", 22], ["Brouwer Verpakking", 18], ["Other", 12]];
+  const TOT = PT.reduce((a, r) => a + r[1], 0);
+  $("#lg").innerHTML = PT.map(([n, v], i) => `<li><i style="background:${COL[i]}"></i><span class="nm">${n}</span><span class="v"><span>${v}</span><em>${Math.round((v / TOT) * 100)}%</em></span></li>`).join("");
+  const arc = (a0, a1, r0, r1) => { const pt = (a, r) => [60 + r * Math.sin(a), 60 - r * Math.cos(a)], big = a1 - a0 > Math.PI ? 1 : 0;
+    const [x0, y0] = pt(a0, r1), [x1, y1] = pt(a1, r1), [x2, y2] = pt(a1, r0), [x3, y3] = pt(a0, r0);
+    return `M${x0} ${y0}A${r1} ${r1} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 ${big} 0 ${x3} ${y3}Z`; };
+  const donut = (k) => { let a = 0, s = ""; PT.forEach(([, v], i) => { const a0 = a, a1 = a + (v / TOT) * 2 * Math.PI; a = a1; const e = Math.min(a1, k * 2 * Math.PI);
+      if (e > a0 + 0.001) s += `<path d="${arc(a0, e, 32, 56)}" fill="${COL[i]}" stroke="#fff" stroke-width="1"/>`; });
+    return s + `<text x="60" y="64" text-anchor="middle" font-size="13" font-weight="600" fill="#141e28" opacity="${k >= 1 ? 1 : 0}">${TOT}</text>`; };
+  const Q = "Show this month's orders as a funnel by stage, and open orders per customer as a doughnut.";
+  const R = "Both are live widgets on the Orders table. 306 of the 412 orders received this month are invoiced, and Van Dijk Metaal has the most open orders.";
+
+  const app = $("#app");
+  const at = (el, fx = 0.5, fy = 0.5) => { const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(), s = a.width / 1280;
+    return [(r.left - a.left + r.width * fx) / s, (r.top - a.top + r.height * fy) / s]; };
+  // Layouts. 0: typing in an empty chat. 1: sent, the Agent working and answering.
+  const L = (k) => { $("#um").style.display = $("#am").style.display = k >= 1 ? "" : "none"; $("#ghostb").style.display = k === 0 ? "" : "none"; };
+  L(0); $("#tx").textContent = Q; const P = { tx: at($("#tx"), 0.15) }; const c0 = at($("#cmp"), 0, 0), c1 = at($("#cmp"), 1, 1);
+  $("#tx").textContent = ""; $("#cb").innerHTML = lu("arrowUp"); $("#cb").className = "cb32 pri"; P.send = at($("#cb"));
+  const VW = C.STAGE_W, VH = C.STAGE_H, FIT = Math.min(VW / 1280, VH / C.APP_H) * 0.98;
+  const fit = (x0, y0, x1, y1) => { const s = Math.min(VW / (x1 - x0), VH / (y1 - y0)); return [(x0 + x1) / 2, (y0 + y1) / 2 + (VH / s - (y1 - y0)) / 2, s]; };
+  // The one zoom: the chat column around the composer while the request is typed. Back to the full view as it is sent.
+  const ZOOM = fit(c0[0] - 40, c1[1] - 400, c1[0] + 40, c1[1] + 30);
+  const FULL = [640, C.APP_H / 2, FIT];
+  const cam = C.camera(app, VW, VH, [[0, ...FULL], [1.9, ...FULL], [2.45, ...ZOOM], [5.45, ...ZOOM], [6.0, ...FULL], [D, ...FULL]]);
+  const F = (t, [x, y]) => { const m = cam(t).map(x, y); return [C.STAGE_X + m[0], C.STAGE_Y + m[1]]; };
+  const OFF = (fx) => [C.W * fx, C.H + 40];
+  const cur = C.cursor([[2.2, ...OFF(0.5)], [2.7, ...F(2.7, P.tx)], [2.9, ...F(2.9, P.tx), true], [3.3, ...OFF(0.62)], [4.4, ...OFF(0.66)], [4.95, ...F(4.95, P.send)], [5.15, ...F(5.15, P.send), true], [5.6, ...OFF(0.7)]]);
+  const cap = C.captions([
+    [1.9, 6.6, "Ask in plain words.<br><em>The Agent picks the chart.</em>"],
+    [6.9, 10.7, "A funnel shows each stage<br><em>and what made it through.</em>"],
+    [11.0, 99, "A doughnut shows each share.<br><em>Pie and split bar work too.</em>"],
+  ]);
+  C.typing(3.05, 4.75);
+  cam(0);
+  C.run(D, (t) => {
+    cap(t); cam(t); cur(t);
+    const k = t < 5.2 ? 0 : 1; L(k);
+    if (k === 0) { if (t < 3.05) $("#tx").innerHTML = '<span class="plh">Ask Lleverage</span>'; else type($("#tx"), Q, t, 3.05, 4.75, null); }
+    else $("#tx").innerHTML = '<span class="plh">Reply to Lleverage…</span>';
+    const hasText = k === 0 && t >= 3.1, working = k >= 1 && t < 12.2;
+    $("#cb").innerHTML = hasText ? lu("arrowUp") : working ? lu("loader2", "", `transform:rotate(${(t * 360) % 360}deg)`) : fa("faPhoneFlip");
+    $("#cb").className = hasText ? "cb32 pri" + (t >= 5.1 && t < 5.25 ? " press" : "") : working ? "cb32 sec" : "cb32";
+    $("#ub").textContent = Q; $("#um").style.opacity = out(p(t, 5.2, 5.4));
+    $("#ttl").firstChild.textContent = k ? "Order funnel and open orders " : "New chat ";
+    APP.drive($("#mk"), "working", t);
+    const done = t >= 12.2;
+    $("#mk").style.display = done ? "none" : "";
+    $("#lbl").textContent = done ? "Worked for 38s" : t < 6.6 ? "Reading the Orders table" : t < 10.0 ? "Building the funnel" : "Building the doughnut";
+    $("#lbl").classList.toggle("shim", !done);
+    $("#lbl").style.backgroundPosition = `${200 - ((t / 2) % 1) * 200}% 0`;
+    // The funnel lands, its bars growing from the middle; then the doughnut, drawn round from 12 o'clock.
+    $("#s1").style.display = t >= 6.6 ? "" : "none";
+    $("#w1").style.display = t >= 7.3 ? "" : "none"; $("#w1").style.opacity = out(p(t, 7.3, 7.6));
+    $$("#fun i").forEach((b, i) => { const g = out(p(t, 7.4 + i * 0.08, 8.0 + i * 0.08)), w = +b.dataset.w * g; b.style.width = w + "%"; b.style.left = (100 - w) / 2 + "%"; });
+    $$("#fun .v").forEach((v, i) => (v.style.opacity = p(t, 7.7 + i * 0.08, 8.0 + i * 0.08)));
+    $("#s2").style.display = t >= 10.0 ? "" : "none";
+    $("#w2").style.display = t >= 10.7 ? "" : "none"; $("#w2").style.opacity = out(p(t, 10.7, 11.0));
+    $("#dn").innerHTML = donut(io(p(t, 10.8, 11.7)));
+    $$("#lg li").forEach((li, i) => (li.style.opacity = p(t, 11.0 + i * 0.08, 11.3 + i * 0.08)));
+    type($("#rep"), R, t, 12.3, 13.0, null);
+  });
+</script>
+</body></html>

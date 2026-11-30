@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Give a request the full width</title>
+<link rel="stylesheet" href="clip.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="chapter.css">
+<link rel="stylesheet" href="parts/agent-page.css">
+<style>
+  /* #11662: an open request has the full-width button (ui/page-width-toggle.tsx): outline icon button, bottom right
+     of the request (sticky bottom-4, right-4), shown once scrolled to the end; faArrowsLeftRight "Use the full width",
+     on: faArrowsLeftRightToLine "Narrow the page". Off, everything under the header sits in a centred 768px column
+     (requests/request-detail-panel.tsx: p-4, children mx-auto max-w-3xl sm:px-4); on, the column fills the pane. The
+     choice is remembered per browser and shared with custom pages and the agent page (#11680).
+     Element card (workflow-app/elements/element-card.tsx): rounded-lg border border-input shadow-sm, body px-4 py-4
+     bg-background, footer border-t px-4 py-3. Asked-of row: 12px muted, a 20px avatar, the date. Approval heading
+     16/600 then a separator (my-3). Line items (elements/item-list-display.tsx, ui/table.tsx grid contained): frame
+     rounded-lg border bg-card overflow-auto; th h-9 px-4 11px 600 uppercase tracking-wider muted, border-b and
+     border-r; td h-11 px-4 14px nowrap; tfoot medium, muted, the sum in totalled columns only, no label. */
+  .rq { position: absolute; inset: 0; background: hsl(var(--background)); display: flex; flex-direction: column; }
+  .rcol { margin: 0 auto; width: 100%; padding: 56px 32px 32px; display: flex; flex-direction: column; gap: 12px; }
+  .ecard { border: 1px solid hsl(var(--input)); border-radius: 12px; box-shadow: 0 1px 2px rgb(0 0 0 / .05); overflow: hidden; background: hsl(var(--background)); }
+  .ecard .asked { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0; font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); }
+  .ecard .asked .uav { width: 20px; height: 20px; border-radius: 999px; background: hsl(280 30% 42%); color: #fff; font-size: 9px; font-weight: 600; display: grid; place-items: center; }
+  .ecard .bd { padding: 16px; }
+  .ecard h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .ecard .sep { height: 1px; background: hsl(var(--border)); margin: 12px 0; }
+  .ecard p { margin: 0 0 12px; font-size: 14px; line-height: 22px; color: hsl(var(--muted-foreground)); }
+  .ecard .ft { border-top: 1px solid hsl(var(--border)); padding: 12px 16px; display: flex; gap: 8px; }
+  .bt { display: inline-flex; align-items: center; border-radius: 10px; padding: 5px 12px; font-size: 14px; line-height: 20px; font-weight: 500; border: 1px solid hsl(var(--input)); background: hsl(var(--background)); }
+  .bt.pri { background: hsl(var(--highlight)); border-color: hsl(var(--highlight)); color: #fff; }
+  .tf { border: 1px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--card)); overflow: hidden; }
+  .tf table { border-collapse: separate; border-spacing: 0; font-size: 14px; line-height: 20px; min-width: 100%; }
+  .tf th { height: 36px; white-space: nowrap; padding: 0 16px; text-align: left; font-size: 11px; line-height: 16px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: hsl(var(--muted-foreground)); border-bottom: 1px solid hsl(var(--border)); border-right: 1px solid hsl(var(--border)); }
+  .tf td { height: 44px; white-space: nowrap; padding: 0 16px; border-bottom: 1px solid hsl(var(--border)); border-right: 1px solid hsl(var(--border)); }
+  .tf th:first-child, .tf td:first-child { padding-left: 24px; } .tf th:last-child, .tf td:last-child { padding-right: 24px; border-right: 0; }
+  .tf .n { text-align: right; font-variant-numeric: tabular-nums; }
+  .tf tbody tr:last-child td { border-bottom: 0; }
+  .tf tfoot td { border-top: 1px solid hsl(var(--border)); border-bottom: 0; font-weight: 500; color: hsl(var(--muted-foreground)); }
+  .cmt { border: 1px solid hsl(var(--input)); border-radius: 10px; padding: 8px 12px; font-size: 14px; line-height: 20px; color: hsl(var(--muted-foreground)); background: hsl(var(--background)); }
+  .diff { color: hsl(var(--warning)); font-weight: 500; }
+</style></head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="app" id="app">
+      <div id="sb"></div>
+      <main class="panel" id="panel">
+        <div class="rq" id="rq">
+          <span class="ap-title">Approve order SO-25114</span>
+          <div class="rcol" id="rcol">
+            <div class="ecard">
+              <div class="asked"><span class="uav">EV</span><span>Asked of you · today at 08:42</span></div>
+              <div class="bd">
+                <h2>Approve order SO-25114</h2><div class="sep"></div>
+                <p>Smit Elektro ordered eight lines by email. Two unit prices differ from the price agreement. Check the lines, then approve to book the order in Exact Online.</p>
+                <div class="tf" id="tf"><table id="tbl"></table></div>
+              </div>
+              <div class="ft"><span class="bt pri">Approve order</span><span class="bt">Send back</span></div>
+            </div>
+            <div class="cmt">Write a comment... Use @ to mention someone</div>
+          </div>
+          <span class="pwt" id="pwt" style="right:16px;bottom:16px"></span>
+          <span class="tipb" id="tip" style="right:56px;bottom:20px">Use the full width</span>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+<script src="fa-icons.js"></script>
+<script src="app.js"></script>
+<script src="clip.js"></script>
+<script src="chapter.js"></script>
+<script>
+  CHAPTER({ n: 4, total: 6, module: "Requests", footerLeft: "Feature Drop · Week 49",
+    title: "Give a request<br><em>the full width.</em>",
+    line: "An open request has a full-width button at its bottom right. Turned on, the text, the form, the line items and the comments fill the pane. Pages and Agent chats have the same button and share the choice." });
+  const D = 8.4;
+  window.HOLDS = [[3.6, 0.5], [5.6, 1.1], [8.2, 1.5]];
+  const { $, $$, p, io } = C;
+  const NM = [["Approve order SO-25114", { dot: "wait" }], ["Missing PO for SO-25112", { dot: "new" }], ["Price difference on SO-25098", { dot: "new" }]];
+  $("#sb").outerHTML = APP.sidebar("Approve order SO-25114", "Order intake", { tab: "needs", rows: NM });
+  const eur = (n) => "€ " + n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const IT = [["4011-220", "Cable 3x2.5 mm², 100 m", 6, "roll", 184.5, 5, "3 Dec"], ["2204-016", "Circuit breaker B16, 1-pole", 40, "pc", 6.85, 0, "3 Dec"],
+    ["2210-040", "Earth leakage switch 40 A", 12, "pc", 38.9, 0, "3 Dec"], ["3105-001", "Socket, white", 120, "pc", 3.45, 10, "3 Dec"],
+    ["3120-080", "Junction box 80 mm", 80, "pc", 1.95, 0, "8 Dec"], ["5102-460", "Cable duct 40x60, 2 m", 30, "pc", 11.2, 5, "8 Dec"],
+    ["6301-036", "LED panel 60x60, 36 W", 24, "pc", 42.0, 5, "8 Dec"], ["7001-003", "Distribution board", 2, "pc", 318.0, 0, "10 Dec"]];
+  const AGR = { 0: 179.0, 6: 39.5 };
+  let tot = 0;
+  $("#tbl").innerHTML = `<thead><tr><th>Article</th><th>Description</th><th class="n">Qty</th><th class="n">Unit price</th><th class="n">Agreed price</th><th class="n">Discount</th><th class="n">Amount</th><th>Delivery</th></tr></thead><tbody>`
+    + IT.map(([a, d, q, u, pr, dc, dl], i) => { const am = q * pr * (1 - dc / 100); tot += am; const ag = AGR[i];
+      return `<tr><td class="mono" style="font-size:12.5px">${a}</td><td>${d}</td><td class="n">${q}</td><td class="n${ag ? " diff" : ""}">${eur(pr)}</td><td class="n">${eur(ag || pr)}</td><td class="n">${dc ? dc + "%" : ""}</td><td class="n">${eur(am)}</td><td>${dl}</td></tr>`; }).join("")
+    + `</tbody><tfoot><tr><td></td><td></td><td class="n">314</td><td></td><td></td><td></td><td class="n">${eur(tot)}</td><td></td></tr></tfoot>`;
+  $("#pwt").innerHTML = fa("faArrowsLeftRight");
+
+  const app = $("#app");
+  const at = (el, fx = 0.5, fy = 0.5) => { const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(), s = a.width / 1280;
+    return [(r.left - a.left + r.width * fx) / s, (r.top - a.top + r.height * fy) / s]; };
+  const P = { pwt: at($("#pwt")) };
+  const PW = $("#panel").clientWidth;
+  const VW = C.STAGE_W, VH = C.STAGE_H, FIT = Math.min(VW / 1280, VH / C.APP_H) * 0.98;
+  const FULL = [640, C.APP_H / 2, FIT];
+  // No zoom: the change is the whole pane's width, so the window stays in the full view.
+  const cam = C.camera(app, VW, VH, [[0, ...FULL], [D, ...FULL]]);
+  const F = (t, [x, y]) => { const m = cam(t).map(x, y); return [C.STAGE_X + m[0], C.STAGE_Y + m[1]]; };
+  const OFF = (fx) => [C.W * fx, C.H + 40];
+  const cur = C.cursor([[2.3, ...OFF(0.8)], [3.15, ...F(3.15, P.pwt)], [3.7, ...F(3.7, P.pwt), true], [4.3, ...F(4.3, P.pwt)], [4.9, ...OFF(0.9)]]);
+  const cap = C.captions([
+    [1.9, 4.3, "A wide order in a narrow column?<br><em>Use the full width.</em>"],
+    [4.6, 99, "Every column is in view.<br><em>Pages and chats widen with it.</em>"],
+  ]);
+  cam(0);
+  C.run(D, (t) => {
+    cap(t); cam(t); cur(t);
+    const on = t >= 3.72, k = io(p(t, 3.72, 4.15));
+    $("#rcol").style.maxWidth = 768 + (PW - 768) * k + "px";
+    $("#pwt").classList.toggle("hov", t >= 3.1 && t < 4.5);
+    $("#pwt").innerHTML = fa(on ? "faArrowsLeftRightToLine" : "faArrowsLeftRight");
+    $("#tip").style.display = t >= 3.3 && t < 3.72 ? "" : "none"; $("#tip").style.opacity = p(t, 3.3, 3.45);
+  });
+</script>
+</body></html>

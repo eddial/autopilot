@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>What a chat made and used, at the top of the chat</title>
+<link rel="stylesheet" href="clip.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="chapter.css">
+<link rel="stylesheet" href="parts/agent-page.css">
+<link rel="stylesheet" href="parts/details.css">
+<style>
+  /* #11745: the Details sidebar is gone; its sections are buttons at the top right of the chat (parts/details.css).
+     Shown here: Context with its count, and its pop-out. Progress belongs to person tasks and setup cards, Getting
+     Started to onboarding, Memory to agent-memory: none of them is shown. */
+  .split { position: absolute; inset: 0; display: flex; }
+  .split .ap { position: relative; flex: 1; min-width: 0; }
+  .split .col { width: 100%; padding-left: 28px; padding-right: 28px; }
+  .am .ac { padding-right: 0; }
+  /* The file panel beside the chat (artefacts/artefact-panel.tsx): 50%, 1px left border, a 50px header with the
+     name 14/500 and ghost 32px buttons: Notes (piCommentAdd), Download (piDownload), Save to Data Table, Save to
+     Workspace Files (lucide save), and Close (piX) on the far right. */
+  .fp { width: 50%; flex: none; border-left: 1px solid hsl(var(--border)); background: hsl(var(--background)); display: flex; flex-direction: column; position: relative; }
+  .fp-h { height: 50px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 12px 0 16px; border-bottom: 1px solid hsl(var(--border)); }
+  .fp-h .nm { font-size: 14px; line-height: 20px; font-weight: 500; margin-right: auto; }
+  .gh { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: hsl(var(--foreground)); }
+  .gh svg { width: 14px; height: 14px; }
+  .doc { flex: 1; min-height: 0; overflow: hidden; padding: 20px; }
+  .pdf { background: #fff; border: 1px solid hsl(var(--border)); border-radius: 4px; padding: 30px 28px; height: 100%; color: #1d2733; box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+  .pdf .ey { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8a8a84; font-weight: 600; }
+  .pdf h2 { margin: 6px 0 4px; font-size: 22px; line-height: 28px; font-weight: 600; }
+  .pdf .sub { font-size: 13px; color: #6b6b66; margin-bottom: 18px; }
+  .pdf table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .pdf th { text-align: left; font-weight: 600; color: #6b6b66; font-size: 11px; padding: 7px 6px; border-bottom: 1px solid #e6e6e1; }
+  .pdf td { white-space: nowrap; padding: 7px 6px; border-bottom: 1px solid #efefea; font-variant-numeric: tabular-nums; }
+  .pdf .n { text-align: right; }
+</style></head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="app" id="app">
+      <div id="sb"></div>
+      <main class="panel">
+        <div class="split">
+          <div class="ap" id="ap">
+            <span class="ap-title">This morning's order emails <span data-fa="faChevronDown"></span></span>
+            <div class="dbar"><span class="db n" id="ctx"><span data-fa="piFiles"></span>4</span></div>
+            <div class="dpop" id="pop">
+              <div class="grp">
+                <div><h3>Workflows</h3><div class="rw"><span class="tile" data-fa="piWorkflow"></span><b>Order intake from email</b><span class="bdg">Live</span></div></div>
+                <div><h3>Data tables</h3><div class="rw"><span class="tile" data-fa="piTable"></span><b>Orders</b></div></div>
+                <div><h3>Files</h3><div class="rw"><span class="tile" data-fa="piFile"></span><b>Order intake 30 Nov.pdf</b></div></div>
+              </div>
+              <div class="ci"><div class="rw"><span class="tile"><img id="exact" alt=""></span><span class="tx2"><b>Exact Online</b><small>Connection</small></span><span class="dot"></span></div></div>
+            </div>
+            <div class="convo col" id="convo" style="justify-content:flex-start">
+              <div class="um"><span class="uav">EV</span><div class="uc"><div class="ub">Go through this morning's order emails and book the ones that are complete.</div></div></div>
+              <div class="am"><span class="aav" id="aav"></span><div class="ac">
+                <div class="sth"><span class="lbl">Worked for 2m 14s</span><span class="chev" data-lu="chevronRight"></span></div>
+                <p>I booked 14 of the 17 orders in Exact Online with the Order intake from email workflow. Three are waiting on a PO number, from Van Dijk Metaal, Kuipers Hout and Smit Elektro. They're in the Orders table, and the list is open beside the chat.</p>
+                <div class="fcard"><span class="slot"><span class="paper" data-fa="piFile"></span></span><span class="ft"><b>Order intake 30 Nov.pdf</b><small>Document / PDF</small></span><span class="dl"><span data-fa="piDownload"></span>Download</span></div>
+                              </div></div>
+            </div>
+            <div class="foot col">
+              <div class="cmp"><span class="cb32" data-lu="plus"></span><div class="tx"><span class="plh">Reply to Lleverage…</span></div><span class="cb32" data-fa="faPhoneFlip"></span></div>
+              <div class="under"><span class="l"><span data-fa="faFolder"></span>Order intake</span><span class="r"><b>Sonnet 5.5</b> Medium <span data-lu="chevronDown"></span></span></div>
+            </div>
+          </div>
+          <div class="fp" id="fp">
+            <div class="fp-h"><span class="nm">Order intake 30 Nov.pdf</span>
+              <span class="gh" data-fa="piCommentAdd"></span><span class="gh" data-fa="piDownload"></span><span class="gh" data-lu="table2"></span><span class="gh" data-lu="save"></span><span class="gh" style="margin-left:8px" data-fa="piX"></span></div>
+            <div class="doc"><div class="pdf">
+              <div class="ey">Order intake · Monday 30 November</div><h2>This morning's orders</h2><div class="sub">17 order emails read, 14 booked in Exact Online</div>
+              <table><thead><tr><th>Order</th><th>Customer</th><th class="n">Value</th><th>Status</th></tr></thead><tbody id="tb"></tbody></table>
+            </div></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+<script src="fa-icons.js"></script>
+<script src="app.js"></script>
+<script src="clip.js"></script>
+<script src="chapter.js"></script>
+<script>
+  CHAPTER({ n: 2, total: 6, module: "Agent", footerLeft: "Feature Drop · Week 49",
+    title: "What a chat made and used,<br><em>at the top of the chat.</em>",
+    line: "The Context button at the top of an Agent chat lists what the chat made and used: workflows, data tables, files and connections. Point at it for a look, click to keep it open." });
+  const D = 10.8;
+  window.HOLDS = [[5.4, 1.2], [7.5, 0.5], [10.6, 1.4]];
+  const { $, $$, p, out } = C;
+  $("#sb").outerHTML = APP.sidebar("This morning's order emails", "Order intake", { rows: [["This morning's order emails", {}], ["Weekly order report", {}], ["Kuipers Hout delivery date", { dot: "new" }],
+    ["Invoices waiting on a PO", { files: true }], ["Price check Van Dijk Metaal", { files: true }], ["Daily open orders", { clock: true }]] });
+  $$("[data-fa]").forEach((el) => (el.innerHTML = fa(el.dataset.fa)));
+  $$("[data-lu]").forEach((el) => (el.innerHTML = lu(el.dataset.lu)));
+  $("#aav").innerHTML = APP.logo(); $("#exact").src = APP.EXACT;
+
+  const app = $("#app");
+  const at = (el, fx = 0.5, fy = 0.5) => { const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(), s = a.width / 1280;
+    return [(r.left - a.left + r.width * fx) / s, (r.top - a.top + r.height * fy) / s]; };
+  const O = [["SO-25112", "Van Dijk Metaal", 6, "4,820.00", "Waiting on a PO"], ["SO-25113", "Kuipers Hout", 3, "1,264.50", "Waiting on a PO"], ["SO-25114", "Smit Elektro", 9, "7,310.00", "Waiting on a PO"],
+    ["SO-25115", "Bakker Installatietechniek", 4, "2,095.00", "Booked"], ["SO-25116", "Brouwer Verpakking", 12, "3,640.80", "Booked"], ["SO-25117", "De Vries Bouw", 2, "880.00", "Booked"],
+    ["SO-25118", "Van Dijk Metaal", 5, "2,415.00", "Booked"], ["SO-25119", "Kuipers Hout", 7, "5,102.25", "Booked"], ["SO-25120", "Smit Elektro", 1, "349.00", "Booked"], ["SO-25121", "De Vries Bouw", 8, "6,720.00", "Booked"]];
+  $("#tb").innerHTML = O.map((r) => `<tr><td class="mono" style="font-size:11.5px">${r[0]}</td><td>${r[1]}</td><td class="n">€ ${r[3]}</td><td>${r[4]}</td></tr>`).join("");
+  const P = { ctx: at($("#ctx")) }, p1 = at($("#pop"), 1, 1), a0 = at($("#ap"), 0, 0);
+  const VW = C.STAGE_W, VH = C.STAGE_H, FIT = Math.min(VW / 1280, VH / C.APP_H) * 0.98;
+  const fit = (x0, y0, x1, y1) => { const s = Math.min(VW / (x1 - x0), VH / (y1 - y0)); return [(x0 + x1) / 2, (y0 + y1) / 2 + (VH / s - (y1 - y0)) / 2, s]; };
+  // The one zoom: the chat beside the open file, from the window's top edge, as wide as the chat.
+  const f0 = at($("#fp"), 0, 0); const ZOOM = fit(a0[0], 0, f0[0], (f0[0] - a0[0]) * VH / VW);
+  const FULL = [640, C.APP_H / 2, FIT];
+  const cam = C.camera(app, VW, VH, [[0, ...FULL], [1.9, ...FULL], [2.45, ...ZOOM], [8.0, ...ZOOM], [8.55, ...FULL], [D, ...FULL]]);
+  const F = (t, [x, y]) => { const m = cam(t).map(x, y); return [C.STAGE_X + m[0], C.STAGE_Y + m[1]]; };
+  const OFF = (fx) => [C.W * fx, C.H + 40];
+  const cur = C.cursor([[2.5, ...OFF(0.6)], [3.3, ...F(3.3, P.ctx)], [6.6, ...F(6.6, P.ctx)], [6.9, ...F(6.9, P.ctx), true], [7.3, ...F(7.3, P.ctx)], [8.0, ...OFF(0.55)]]);
+  const cap = C.captions([
+    [1.9, 6.2, "Point at Context.<br><em>See what this chat made and used.</em>"],
+    [6.5, 99, "Click to keep it open.<br><em>It stays while you read on.</em>"],
+  ]);
+  cam(0);
+  C.run(D, (t) => {
+    cap(t); cam(t); cur(t);
+    const pinned = t >= 6.92, open = t >= 3.45;
+    $("#ctx").classList.toggle("hov", t >= 3.25 && !pinned);
+    $("#ctx").classList.toggle("pin", pinned);
+    const o = out(p(t, 3.45, 3.65));
+    $("#pop").style.display = open ? "" : "none"; $("#pop").style.opacity = o;
+    $("#pop").style.transform = `translateY(${(1 - o) * -8}px) scale(${0.95 + 0.05 * o})`;
+  });
+</script>
+</body></html>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Pin any page to the sidebar from Configure</title>
+<link rel="stylesheet" href="clip.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="chapter.css">
+<style>
+  /* #11745, #11751: Configure (navigation/platform/navigate-page.tsx). Title bar "Configure" (18/600, px 32, pt 16),
+     then "Every part of this workspace. Pin the ones people need to the sidebar." 14 muted. Two CSS columns, gap 24;
+     each group a card (rounded-lg border bg-card p-4, mb-6) with its heading 16/600 mb-2 and rows gap 12, -mx 6. A
+     row: rounded-lg, px 6 py 4, hover bg-muted; a 32px icon box (rounded-lg bg-muted, bg-background on hover), the
+     label 14/500 and the description 12 muted, wrapping. A page already in the sidebar carries the tag "In sidebar"
+     (badge neutral: rounded-sm, bg-muted, muted text, 12/500, 8x1). On hover, builders get an outline sm button at
+     the row's top right: "Pin to sidebar" or "Unpin". Toast: "Pinned to sidebar".
+     Left out: Processes (processes), Tasks (conversational-requests), Memory (agent-memory: not settled). */
+  .cfg { padding: 0 32px 32px; display: flex; flex-direction: column; gap: 16px; }
+  .cfg > p { margin: 0; font-size: 14px; line-height: 20px; color: hsl(var(--muted-foreground)); }
+  .cols { display: flex; gap: 24px; align-items: flex-start; }
+  .cols > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+  .gcard { border: 1px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--card)); padding: 16px; }
+  .gcard h2 { margin: 0 0 8px; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .gcard ul { list-style: none; margin: 0 -6px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .gcard li { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 4px 6px; border-radius: 12px; border: 1px solid transparent; }
+  .gcard li.hov { background: hsl(var(--muted)); }
+  .gcard .gic { width: 32px; height: 32px; flex: none; border-radius: 12px; background: hsl(var(--muted)); color: hsl(var(--foreground)); display: grid; place-items: center; }
+  .gcard li.hov .gic { background: hsl(var(--background)); }
+  .gcard .gic svg { width: 14px; height: 14px; }
+  .gcard .tx { min-width: 0; display: flex; flex-direction: column; }
+  .gcard .lb { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .gcard .ds { font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); }
+  .tagn { display: inline-flex; align-items: center; border-radius: 8px; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); padding: 1px 8px; font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; }
+  .gcard li.hov .tagn { background: hsl(var(--background)); }
+  .pinb { position: absolute; right: 8px; top: 8px; display: none; align-items: center; border-radius: 10px; border: 1px solid hsl(var(--input)); background: hsl(var(--background)); padding: 3px 10px; font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; }
+  .pinb.hov { background: hsl(var(--foreground)); border-color: hsl(var(--foreground)); color: hsl(var(--background)); }
+  .nav.fresh { overflow: hidden; }
+</style></head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="app" id="app">
+      <div id="sb"></div>
+      <main class="panel" id="panel">
+        <div id="hd"></div>
+        <div class="cfg">
+          <p>Every part of this workspace. Pin the ones people need to the sidebar.</p>
+          <div class="cols"><div id="c0"></div><div id="c1"></div></div>
+        </div>
+        <div class="toastv" id="tv"><div class="toast"><span class="bar" id="bar"></span><span class="tt"><b>Pinned to sidebar</b></span></div></div>
+      </main>
+    </div>
+  </div>
+</div>
+<script src="fa-icons.js"></script>
+<script src="app.js"></script>
+<script src="clip.js"></script>
+<script src="chapter.js"></script>
+<script>
+  CHAPTER({ n: 6, total: 6, module: "Navigation", footerLeft: "Feature Drop · Week 49",
+    title: "Pin any page to the sidebar<br><em>from Configure.</em>",
+    line: "Configure lists every part of a workspace in groups. Each row says whether it is in the sidebar, and builders pin or unpin it from the row." });
+  const D = 8.2;
+  window.HOLDS = [[3.7, 0.4], [5.1, 1.0], [8.0, 1.6]];
+  const { $, $$, p, out } = C;
+  $("#sb").outerHTML = APP.sidebar("", "Order intake", {});
+  $("#sb-compass").classList.add("on");
+  $("#hd").outerHTML = APP.header(["Configure"]);
+  const G = [
+    ["Automations", [["Workflows", "piWorkflow", "The automations that do the work, step by step.", 1], ["Skills", "piExtensions", "What the agent knows how to do, and how it does it."], ["Schedules", "piWaiting", "Work that runs by itself at set times."]]],
+    ["Context", [["Pages", "piExtensions", "Your dashboards and pages, built for this workspace."], ["Tables", "piTable", "The data your workflows read and write.", 1], ["Files", "piFile", "Files people have added to this workspace."], ["Knowledge", "piFileText", "The documents the agent draws on."]]],
+    ["Sessions", [["Chats", "piClockArrow", "Your conversations with the agent."], ["Requests", "piInbox", "Requests waiting for a decision, and the ones already handled.", 1], ["App Sessions", "piClockArrow", "Every time someone used one of this workspace's apps."]]],
+    ["Monitoring", [["Monitoring", "piLineGraph", "Every run and session, and how each one went."], ["Metrics", "faGaugeHigh", "Numbers you track across runs."], ["Sessions", "faPlay", "Every session, and how each one went."]]],
+    ["Integrations", [["Connections", "faPlug", "The systems you've connected."], ["Channels", "piConvo", "Where people reach the agent, such as email or Slack."], ["Databases", "piServer", "Databases your workflows can query."], ["API Tokens", "piKey", "Keys for reaching this workspace from other systems."]]],
+    ["Settings", [["Members", "faUserPlus", "Who's in this workspace, and what each person can do."], ["Agent Settings", "piGear", "How the agent works in this workspace."], ["Navigation", "piSidebarLeft", "The pages pinned to the sidebar, and the help menu's link."],
+      ["Variables", "piBraces", "Values your workflows share."], ["Secrets", "piPerson", "Passwords and keys kept out of sight."]]],
+  ];
+  const card = ([h, rows]) => `<section class="gcard"><h2>${h}</h2><ul>` + rows.map(([l, ic, d, pin]) => `<li data-r="${l}"><span class="gic">${fa(ic)}</span><span class="tx"><span class="lb">${l}${pin ? '<span class="tagn">In sidebar</span>' : ""}</span><span class="ds">${d}</span></span></li>`).join("") + `</ul></section>`;
+  $("#c0").innerHTML = G.slice(0, 3).map(card).join(""); $("#c1").innerHTML = G.slice(3).map(card).join("");
+  const ROW = $('li[data-r="Schedules"]');
+  ROW.insertAdjacentHTML("beforeend", `<span class="pinb" id="pinb">Pin to sidebar</span>`);
+  ROW.querySelector(".lb").insertAdjacentHTML("beforeend", `<span class="tagn" id="tag" style="display:none">In sidebar</span>`);
+  $("#sb-newpage").insertAdjacentHTML("beforebegin", `<div class="nav fresh" id="newpin"><span class="ib">${fa("piWaiting")}</span><span class="t">Schedules</span></div>`);
+  const NP = $("#newpin");
+
+  const app = $("#app");
+  const at = (el, fx = 0.5, fy = 0.5) => { const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(), s = a.width / 1280;
+    return [(r.left - a.left + r.width * fx) / s, (r.top - a.top + r.height * fy) / s]; };
+  NP.style.display = "none";
+  $("#pinb").style.display = "inline-flex"; const P = { row: at(ROW, 0.35, 0.5), pinb: at($("#pinb")) }; $("#pinb").style.display = "";
+  const VW = C.STAGE_W, VH = C.STAGE_H, FIT = Math.min(VW / 1280, VH / C.APP_H) * 0.98;
+  const fit = (x0, y0, x1, y1) => { const s = Math.min(VW / (x1 - x0), VH / (y1 - y0)); return [(x0 + x1) / 2, (y0 + y1) / 2 + (VH / s - (y1 - y0)) / 2, s]; };
+  // No zoom: a frame on the sidebar and the left column would cut through the Sessions card, so the window stays
+  // in the full view.
+  const FULL = [640, C.APP_H / 2, FIT];
+  const cam = C.camera(app, VW, VH, [[0, ...FULL], [D, ...FULL]]);
+  const F = (t, [x, y]) => { const m = cam(t).map(x, y); return [C.STAGE_X + m[0], C.STAGE_Y + m[1]]; };
+  const OFF = (fx) => [C.W * fx, C.H + 40];
+  const cur = C.cursor([[2.5, ...OFF(0.55)], [3.25, ...F(3.25, P.row)], [3.8, ...F(3.8, P.pinb)], [4.05, ...F(4.05, P.pinb), true], [4.5, ...F(4.5, P.pinb)], [5.2, ...OFF(0.7)]]);
+  const cap = C.captions([
+    [1.9, 5.2, "Every part of the workspace,<br><em>with a pin button on each row.</em>"],
+    [5.5, 99, "It's in the sidebar now.<br><em>Unpin it from the same row.</em>"],
+  ]);
+  const soft = (x) => 1 - Math.pow(1 - x, 4);
+  cam(0);
+  C.run(D, (t) => {
+    cap(t); cam(t); cur(t);
+    const pinned = t >= 4.07, hov = t >= 3.2 && t < 5.0;
+    ROW.classList.toggle("hov", hov);
+    $("#pinb").style.display = hov ? "inline-flex" : "none"; $("#pinb").style.opacity = Math.min(p(t, 3.2, 3.35), 1 - p(t, 4.85, 5.0));
+    $("#pinb").classList.toggle("hov", t >= 3.75 && t < 4.6);
+    $("#pinb").textContent = pinned ? "Unpin" : "Pin to sidebar";
+    $("#tag").style.display = pinned ? "" : "none";
+    const k = soft(p(t, 4.1, 4.4));
+    NP.style.display = pinned ? "" : "none"; NP.style.height = 29 * k + "px"; NP.style.paddingTop = NP.style.paddingBottom = 4 * k + "px"; NP.style.marginBottom = -2 * (1 - k) + "px"; NP.style.opacity = p(t, 4.15, 4.4);
+    NP.classList.toggle("hov", t >= 4.1 && t < 5.0);
+    const ti = out(p(t, 4.2, 4.4));
+    $("#tv").style.display = t >= 4.2 ? "" : "none"; $("#tv").style.opacity = ti; $("#tv").style.transform = `translateY(${(1 - ti) * 24}px)`;
+    $("#bar").style.transform = `scaleX(${1 - p(t, 4.2, 9.2)})`;
+  });
+</script>
+</body></html>

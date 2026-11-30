@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Undo a request you marked as completed</title>
+<link rel="stylesheet" href="clip.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="chapter.css">
+<link rel="stylesheet" href="parts/page.css">
+<style>
+  /* #11702: marking a request or session done offers Undo in the toast, in the sidebar, the Sessions page and the
+     request itself (operate-section.tsx, hooks/use-request-detail.ts). A Needs me row shows a 24px action on hover
+     (piCheckCircle); the toast reads "Request marked as completed" with the action "Undo" (ui/toast.tsx). The row
+     folds away: opacity over 0.15s, height over 0.3s after 0.05s, ease (0.22, 1, 0.36, 1); Undo unfolds it the same
+     way. The tab's count follows. */
+  .arow .act { width: 24px; height: 24px; border-radius: 10px; display: none; place-items: center; color: hsl(var(--muted-foreground)); margin-right: -2px; }
+  .arow .act svg { width: 14px; height: 14px; }
+  .arow .act.hov { background: hsl(var(--border)); color: hsl(var(--foreground)); }
+  .arow.hov .act { display: grid; } .arow.hov .rd { display: none; }
+  .arow { overflow: hidden; }
+</style></head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="app" id="app">
+      <div id="sb"></div>
+      <main class="panel" id="panel">
+        <div class="pgh"><div><h1>Order desk</h1><p>Orders coming in from email and Exact Online, and what they're waiting on.</p></div></div>
+        <div class="grid g3">
+          <div class="wcard stat"><div class="sv">21</div><div class="sl">Orders waiting on a PO</div><div class="sc"><b class="dn">−2</b> vs previous period</div></div>
+          <div class="wcard stat"><div class="sv">22 min</div><div class="sl">Average handling time</div><div class="sc"><b class="dn">−2 min</b> vs previous period</div></div>
+          <div class="wcard stat"><div class="sv">153</div><div class="sl">Orders this week</div><div class="sc"><b class="up">+3%</b> vs previous period</div></div>
+        </div>
+        <div class="grid g2" style="padding-top:0">
+          <div class="wcard"><div class="fc"><div><b>Waiting on a PO, by customer</b><small>Data from today at 07:03</small></div></div><div class="hbars" id="hb"></div></div>
+          <div class="wcard"><div class="fc"><div><b>Oldest orders waiting</b><small>Data from today at 07:03</small></div></div><table class="lt" id="old"></table></div>
+        </div>
+        <div class="toastv" id="tv"><div class="toast" id="toast"><span class="bar" id="bar"></span><span class="tt"><b>Request marked as completed</b></span><span class="ta" id="undo">Undo</span></div></div>
+      </main>
+    </div>
+  </div>
+</div>
+<script src="fa-icons.js"></script>
+<script src="app.js"></script>
+<script src="clip.js"></script>
+<script src="chapter.js"></script>
+<script>
+  CHAPTER({ n: 5, total: 6, module: "Requests", footerLeft: "Feature Drop · Week 49",
+    title: "Undo a request<br><em>you marked as completed.</em>",
+    line: "Marking a request or a session as completed shows Undo in the message that confirms it. The row folds out of the list, and Undo puts it back." });
+  const D = 9.0;
+  window.HOLDS = [[4.7, 0.5], [6.3, 0.8], [8.8, 1.5]];
+  const { $, $$, p, out } = C;
+  const NM = [["Approve order SO-25114", { dot: "wait" }], ["Missing PO for SO-25112", { dot: "new" }], ["Price difference on SO-25098", { dot: "new" }], ["Credit note for Brouwer Verpakking", { dot: "wait" }]];
+  $("#sb").outerHTML = APP.sidebar("Order desk", "Order intake", { tab: "needs", rows: NM, counts: { needs: 4, chats: 14, done: 31 } });
+  const BARS = [["Van Dijk Metaal", 7], ["Kuipers Hout", 6], ["Smit Elektro", 4], ["Bakker Installatietechniek", 2], ["Brouwer Verpakking", 2]];
+  $("#hb").innerHTML = BARS.map(([n, v]) => `<div class="r"><span class="nm">${n}</span><span class="tr"><span class="bar" style="width:${(v / 8) * 100}%"></span></span></div>`).join("");
+  const OLD = [["SO-25071", "Smit Elektro", "24 Nov"], ["SO-25080", "Bakker Installatietechniek", "25 Nov"], ["SO-25093", "Van Dijk Metaal", "26 Nov"], ["SO-25098", "Kuipers Hout", "27 Nov"]];
+  $("#old").innerHTML = `<tr><th>Order</th><th>Customer</th><th>Received</th></tr>` + OLD.map((r) => `<tr><td class="mono" style="font-size:12px">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+  const ROW = $('.arow[data-row="Price difference on SO-25098"]');
+  ROW.querySelector(".tr").insertAdjacentHTML("beforeend", `<span class="act" id="act">${fa("piCheckCircle")}</span>`);
+  const CNT = $('.atab[data-tab="needs"] b');
+
+  const app = $("#app");
+  const at = (el, fx = 0.5, fy = 0.5) => { const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(), s = a.width / 1280;
+    return [(r.left - a.left + r.width * fx) / s, (r.top - a.top + r.height * fy) / s]; };
+  ROW.classList.add("hov"); const P = { row: at(ROW, 0.4), act: at($("#act")), undo: at($("#undo")) }; ROW.classList.remove("hov");
+  const l1 = at($("#sb-rows"), 1, 1);
+  const VW = C.STAGE_W, VH = C.STAGE_H, FIT = Math.min(VW / 1280, VH / C.APP_H) * 0.98;
+  const fit = (x0, y0, x1, y1) => { const s = Math.min(VW / (x1 - x0), VH / (y1 - y0)); return [(x0 + x1) / 2, (y0 + y1) / 2 + (VH / s - (y1 - y0)) / 2, s]; };
+  // The one zoom: the navigation from the top row down to the list, with the page's edge beside it.
+  const ZOOM = fit(0, 0, (l1[1] + 40) * VW / VH, l1[1] + 40);
+  const FULL = [640, C.APP_H / 2, FIT];
+  const cam = C.camera(app, VW, VH, [[0, ...FULL], [1.9, ...FULL], [2.45, ...ZOOM], [4.9, ...ZOOM], [5.45, ...FULL], [D, ...FULL]]);
+  const F = (t, [x, y]) => { const m = cam(t).map(x, y); return [C.STAGE_X + m[0], C.STAGE_Y + m[1]]; };
+  const OFF = (fx) => [C.W * fx, C.H + 40];
+  const cur = C.cursor([[2.5, ...OFF(0.25)], [3.2, ...F(3.2, P.row)], [3.75, ...F(3.75, P.act)], [3.95, ...F(3.95, P.act), true], [4.6, ...OFF(0.3)],
+    [5.9, ...OFF(0.8)], [6.6, ...F(6.6, P.undo)], [6.9, ...F(6.9, P.undo), true], [7.5, ...OFF(0.85)]]);
+  const cap = C.captions([
+    [1.9, 5.3, "Mark a request as completed.<br><em>It folds out of the list.</em>"],
+    [5.6, 99, "Too quick?<br><em>Undo puts it back.</em>"],
+  ]);
+  const soft = (x) => 1 - Math.pow(1 - x, 4);
+  cam(0);
+  C.run(D, (t) => {
+    cap(t); cam(t); cur(t);
+    const gone = t >= 3.97 && t < 6.92;
+    ROW.classList.toggle("hov", t >= 3.15 && t < 3.97);
+    $("#act").classList.toggle("hov", t >= 3.7 && t < 3.97);
+    // Fold: 0 = in the list, 1 = folded away.
+    const k = t < 6.92 ? soft(p(t, 4.02, 4.32)) : 1 - soft(p(t, 6.97, 7.27));
+    const o = t < 6.92 ? 1 - p(t, 3.97, 4.12) : p(t, 6.92, 7.07);
+    ROW.style.height = 29 * (1 - k) + "px"; ROW.style.paddingTop = ROW.style.paddingBottom = 4 * (1 - k) + "px"; ROW.style.marginBottom = -2 * k + "px"; ROW.style.opacity = o;
+    CNT.textContent = gone ? 3 : 4;
+    const ti = out(p(t, 4.0, 4.2)), to = p(t, 6.92, 7.07);
+    $("#tv").style.display = t >= 4.0 && t < 7.07 ? "" : "none";
+    $("#tv").style.opacity = Math.min(ti, 1 - to); $("#tv").style.transform = `translate(${to * 60}px, ${(1 - ti) * 24}px)`;
+    $("#bar").style.transform = `scaleX(${1 - p(t, 4.0, 9.0)})`;
+    $("#undo").classList.toggle("hov", t >= 6.55 && t < 7.07);
+  });
+</script>
+</body></html>

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Save a file to Workspace Files in one click</title>
+<link rel="stylesheet" href="clip.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="chapter.css">
+<link rel="stylesheet" href="parts/agent-page.css">
+<link rel="stylesheet" href="parts/details.css">
+<style>
+  /* #11677, #11755: Save to Workspace Files in the file panel's header (artefact-save-actions.tsx) saves in one click
+     to the top level of Workspace Files, for every file type the Agent presents. Tooltip "Save to Workspace Files";
+     a spinner while it saves; then the toast "Saved to Workspace Files" / "<file>" was saved as <path>. A taken name
+     saves as "name (2)". No folder picker, no action on the toast.
+     The file panel beside the chat (artefacts/artefact-panel.tsx): 50%, 1px left border, a 50px header with the
+     name 14/500 and ghost 32px buttons: Notes (piCommentAdd), Download (piDownload), Save to Data Table, Save to
+     Workspace Files (lucide save), and Close (piX) on the far right. */
+  .split { position: absolute; inset: 0; display: flex; }
+  .split .ap { position: relative; flex: 1; min-width: 0; }
+  .split .col { width: 100%; max-width: 768px; padding-left: 28px; padding-right: 28px; }
+  .am .ac { padding-right: 0; }
+  .fp { width: 50%; flex: none; border-left: 1px solid hsl(var(--border)); background: hsl(var(--background)); display: none; flex-direction: column; position: relative; }
+  .fp-h { height: 50px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 12px 0 16px; border-bottom: 1px solid hsl(var(--border)); }
+  .fp-h .nm { font-size: 14px; line-height: 20px; font-weight: 500; margin-right: auto; }
+  .gh { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: hsl(var(--foreground)); }
+  .gh svg { width: 14px; height: 14px; }
+  .gh.hov { background: hsl(var(--accent)); }
+  .doc { flex: 1; min-height: 0; overflow: hidden; padding: 20px; }
+  .pdf { background: #fff; border: 1px solid hsl(var(--border)); border-radius: 4px; padding: 30px 28px; height: 100%; color: #1d2733; box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+  .pdf .ey { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8a8a84; font-weight: 600; }
+  .pdf h2 { margin: 6px 0 4px; font-size: 22px; line-height: 28px; font-weight: 600; }
+  .pdf .sub { font-size: 13px; color: #6b6b66; margin-bottom: 18px; }
+  .pdf table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .pdf th { text-align: left; font-weight: 600; color: #6b6b66; font-size: 11px; padding: 7px 6px; border-bottom: 1px solid #e6e6e1; }
+  .pdf td { white-space: nowrap; padding: 7px 6px; border-bottom: 1px solid #efefea; font-variant-numeric: tabular-nums; }
+  .pdf .n { text-align: right; }
+  .kp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 20px; }
+  .kp div { border: 1px solid #e6e6e1; border-radius: 6px; padding: 10px 12px; }
+  .kp b { display: block; font-size: 20px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .kp small { font-size: 11px; color: #6b6b66; }
+</style></head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="app" id="app">
+      <div id="sb"></div>
+      <main class="panel" id="panel">
+        <div class="split">
+          <div class="ap" id="ap">
+            <span class="ap-title">Weekly order report <span data-fa="faChevronDown"></span></span>
+            <div class="dbar"><span class="db n"><span data-fa="piFiles"></span>2</span></div>
+            <div class="convo col" id="convo" style="justify-content:flex-start">
+              <div class="um"><span class="uav">EV</span><div class="uc"><div class="ub">Make me last week's order report as a PDF: orders, handling time and what's on hold, per customer.</div></div></div>
+              <div class="am"><span class="aav" id="aav"></span><div class="ac">
+                <div class="sth"><span class="lbl">Worked for 52s</span><span class="chev" data-lu="chevronRight"></span></div>
+                <p>Here's the report for week 48: 153 orders from 6 customers, 3 still on hold. Average handling time is down to 22 minutes.</p>
+                <div class="fcard" id="card"><span class="slot"><span class="paper" data-fa="piFile"></span></span><span class="ft"><b>Weekly order report.pdf</b><small>Document / PDF</small></span><span class="dl"><span data-fa="piDownload"></span>Download</span></div>
+              </div></div>
+            </div>
+            <div class="foot col">
+              <div class="cmp"><span class="cb32" data-lu="plus"></span><div class="tx"><span class="plh">Reply to Lleverage…</span></div><span class="cb32" data-fa="faPhoneFlip"></span></div>
+              <div class="under"><span class="l"><span data-fa="faFolder"></span>Order intake</span><span class="r"><b>Sonnet 5.5</b> Medium <span data-lu="chevronDown"></span></span></div>
+            </div>
+          </div>
+          <div class="fp" id="fp">
+            <div class="fp-h" id="fph"><span class="nm">Weekly order report.pdf</span>
+              <span class="gh" data-fa="piCommentAdd"></span><span class="gh" data-fa="piDownload"></span><span class="gh" data-lu="table2"></span><span class="gh" id="save"></span><span class="gh" style="margin-left:8px" data-fa="piX"></span></div>
+            <div class="doc"><div class="pdf">
+              <div class="ey">Order intake · Week 48</div><h2>Weekly order report</h2><div class="sub">Mon 23 – Sun 29 Nov 2026, from Exact Online</div>
+              <div class="kp"><div><b>153</b><small>Orders</small></div><div><b>22 min</b><small>Avg. handling</small></div><div><b>3</b><small>On hold</small></div></div>
+              <table><thead><tr><th>Customer</th><th class="n">Orders</th><th class="n">Avg. handling</th><th class="n">On hold</th></tr></thead><tbody id="tb"></tbody></table>
+            </div></div>
+            <span class="tipb" id="tip">Save to Workspace Files</span>
+          </div>
+        </div>
+        <div class="toastv" id="tv"><div class="toast"><span class="bar" id="bar"></span><span class="tt"><b>Saved to Workspace Files</b><span>"Weekly order report.pdf" was saved as Weekly order report.pdf.</span></span></div></div>
+      </main>
+    </div>
+  </div>
+</div>
+<script src="fa-icons.js"></script>
+<script src="app.js"></script>
+<script src="clip.js"></script>
+<script src="chapter.js"></script>
+<script>
+  CHAPTER({ n: 3, total: 6, module: "Agent", footerLeft: "Feature Drop · Week 49",
+    title: "Save a file to Workspace Files<br><em>in one click.</em>",
+    line: "Save to Workspace Files, in the header of a file the Agent made, saves it straight to Workspace Files. It works for PDFs, images and every other file the Agent presents." });
+  const D = 10.4;
+  window.HOLDS = [[3.9, 0.6], [8.6, 0.8], [10.2, 1.4]];
+  const { $, $$, p, out } = C;
+  $("#sb").outerHTML = APP.sidebar("Weekly order report", "Order intake", { rows: [["Weekly order report", {}], ["This morning's order emails", {}], ["Kuipers Hout delivery date", { dot: "new" }],
+    ["Invoices waiting on a PO", { files: true }], ["Price check Van Dijk Metaal", { files: true }], ["Daily open orders", { clock: true }]] });
+  $$("[data-fa]").forEach((el) => (el.innerHTML = fa(el.dataset.fa)));
+  $$("[data-lu]").forEach((el) => (el.innerHTML = lu(el.dataset.lu)));
+  $("#aav").innerHTML = APP.logo(); $("#save").innerHTML = lu("save");
+  const ROWS = [["Van Dijk Metaal", 39, 19, 0], ["Kuipers Hout", 33, 27, 1], ["Smit Elektro", 28, 22, 1], ["Bakker Installatietechniek", 23, 18, 0], ["Brouwer Verpakking", 18, 31, 1], ["De Vries Bouw", 12, 21, 0]];
+  $("#tb").innerHTML = ROWS.map(([c, o, h, hold]) => `<tr><td>${c}</td><td class="n">${o}</td><td class="n">${h} min</td><td class="n">${hold}</td></tr>`).join("");
+
+  const app = $("#app");
+  const at = (el, fx = 0.5, fy = 0.5) => { const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(), s = a.width / 1280;
+    return [(r.left - a.left + r.width * fx) / s, (r.top - a.top + r.height * fy) / s]; };
+  // Layouts. 0: the chat alone. 1: the file open beside it.
+  const L = (k) => { $("#fp").style.display = k ? "flex" : "none"; };
+  L(0); const P = { card: at($("#card"), 0.4, 0.5) };
+  L(1); P.save = at($("#save")); const f0 = at($("#fp"), 0, 0);
+  const sv = $("#save").getBoundingClientRect(), fr = $("#fp").getBoundingClientRect(), sc = app.getBoundingClientRect().width / 1280;
+  $("#tip").style.top = (sv.bottom - fr.top) / sc + 6 + "px"; $("#tip").style.right = "12px";
+  L(0);
+  const VW = C.STAGE_W, VH = C.STAGE_H, FIT = Math.min(VW / 1280, VH / C.APP_H) * 0.98;
+  const fit = (x0, y0, x1, y1) => { const s = Math.min(VW / (x1 - x0), VH / (y1 - y0)); return [(x0 + x1) / 2, (y0 + y1) / 2 + (VH / s - (y1 - y0)) / 2, s]; };
+  // The one zoom: the file panel from its top edge, as wide as the panel, while the file is saved.
+  const ZOOM = fit(f0[0], 0, 1280, (1280 - f0[0]) * VH / VW);
+  const FULL = [640, C.APP_H / 2, FIT];
+  const cam = C.camera(app, VW, VH, [[0, ...FULL], [4.6, ...FULL], [5.15, ...ZOOM], [7.2, ...ZOOM], [7.75, ...FULL], [D, ...FULL]]);
+  const F = (t, [x, y]) => { const m = cam(t).map(x, y); return [C.STAGE_X + m[0], C.STAGE_Y + m[1]]; };
+  const OFF = (fx) => [C.W * fx, C.H + 40];
+  const cur = C.cursor([[2.2, ...OFF(0.45)], [2.8, ...F(2.8, P.card)], [3.0, ...F(3.0, P.card), true], [3.6, ...OFF(0.5)],
+    [5.2, ...OFF(0.8)], [5.85, ...F(5.85, P.save)], [6.3, ...F(6.3, P.save), true], [7.0, ...F(7.0, P.save)], [7.6, ...OFF(0.85)]]);
+  const cap = C.captions([
+    [1.9, 5.3, "The Agent made a file.<br><em>Open it beside the chat.</em>"],
+    [5.6, 99, "Click Save to Workspace Files.<br><em>It's saved, with no folder to pick.</em>"],
+  ]);
+  cam(0);
+  C.run(D, (t) => {
+    cap(t); cam(t); cur(t);
+    const open = t >= 3.02; L(open ? 1 : 0);
+    $("#card").classList.toggle("hov", t >= 2.75 && t < 3.3);
+    $("#fp").style.opacity = out(p(t, 3.02, 3.35));
+    const saving = t >= 6.32 && t < 7.0;
+    $("#save").classList.toggle("hov", t >= 5.8 && t < 7.3);
+    $("#save").innerHTML = saving ? lu("loader2", "", `transform:rotate(${(t * 360) % 360}deg)`) : lu("save");
+    $("#tip").style.display = t >= 5.95 && t < 6.32 ? "" : "none"; $("#tip").style.opacity = p(t, 5.95, 6.1);
+    const to = out(p(t, 7.8, 8.0));
+    $("#tv").style.display = t >= 7.8 ? "" : "none"; $("#tv").style.opacity = to; $("#tv").style.transform = `translateY(${(1 - to) * 24}px)`;
+    $("#bar").style.transform = `scaleX(${1 - p(t, 7.8, 12.8)})`;
+  });
+</script>
+</body></html>
