@@ -1,7 +1,7 @@
 {% update date="2026-11-30" tags="new-releases,improvements,fixes" %}
 ## Week 49: more room to work, new charts and fewer clicks
 
-{% embed url="https://www.youtube.com/watch?v=VIDEO_ID" %}
+{% embed url="https://www.youtube.com/watch?v=gyYCjheUmQk" %}
 
 This week makes the daily work lighter. Requests, pages and Agent chats can use the full width of the screen, a request marked as completed can be brought back, and a file the Agent made is saved in one click. Live widgets gain four charts, and Configure shows every part of a workspace with a pin button on each row.
 
