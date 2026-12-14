@@ -1,7 +1,7 @@
 {% update date="2026-12-14" tags="new-releases,improvements,fixes" %}
 ## Week 51: three panes, and the Agent sets up your workspace with you
 
-{% embed url="https://www.youtube.com/watch?v=VIDEO_ID" %}
+{% embed url="https://www.youtube.com/watch?v=ps4bmvTaPfA" %}
 
 This week the app works in three panes: the navigation, the Agent and the page, each changing on its own. Click a workspace to work in just that one. And the Agent looks after the workspace itself: it tidies one up and builds an Overview page from how the team works, and the questions it asks before it builds come with a recommended answer.
 
