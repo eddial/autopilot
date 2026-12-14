@@ -1,7 +1,7 @@
 {% update date="2026-12-07" tags="new-releases,improvements,fixes" %}
 ## Week 50: one sidebar for every workspace, and Excel files from the Agent
 
-{% embed url="https://www.youtube.com/watch?v=<id>" %}
+{% embed url="https://www.youtube.com/watch?v=TNafDcH6xPs" %}
 
 This week puts the whole organisation in one sidebar: every workspace you can open, its sections and pages, and your tasks and chats from all of them. The Agent makes Excel files and PowerPoint decks, a workflow can start from a Slack message, and Notifications splits what is meant for you from everything else. Builders see what each step of a run cost, and a metric chart can be split by another metric.
 
