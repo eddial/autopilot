@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>For you, Mentions and All in Notifications</title>
+<link rel="stylesheet" href="clip.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="chapter.css">
+<style>
+  /* #11933 (and #11884 select all): the workspace's Notifications page (projects/[projectId]/notifications/page.tsx at
+     3aa9377) lists notifications through NotificationList (components/notifications/notification-list.tsx): underline
+     tabs For you (opens first), Mentions and All, each with its unread count; under them a row with the Select all
+     checkbox, "<n> unread" and Mark all as read (quiet sm), acting on the open tab. For you = sent to you and not a
+     team type (request_comment, workflow_failed, org_member_joined, ...); Mentions = comment_mention; All = everything.
+     At 3aa9377 the bell's tray (notifications-sidebar.tsx, rewritten by #12655) has its own All / Mentions / Tasks
+     filters, so the tabs are shown on the page, where they are in production.
+     Page: the shared header "Notifications" with the outline "Profile Notifications" button (PageHeader children);
+     Page (full width, gutter 64, gap 32): "Emails from this workspace" (workspace-email-settings.tsx), then a Panel
+     (rounded-lg border, padding none) around the list.
+     Tabs (ui/underline-tabs.tsx, applet-kit tabs.tsx, inset tight): row py 6 px 6; tabs gap 4, rounded-md, px 13 py 6,
+     14/500; active bg-secondary ink, others muted; the count 12 regular muted-subtle, ml 6.
+     A row (notification-card.tsx): li border-b py 12 pl 20 pr 12 gap 12; unread StatusDot 8px highlight at left 6 top
+     17.6; 16px icon mt 2 muted (notification-icon-map.ts); title 14 (600 unread, 400 read), content 12 muted mt 2;
+     then mt 8 a row gap 8: the action (Button secondary sm: bg-secondary, 12/500, px 10 py 3, rounded-md), Badge
+     outline (rounded-sm, border, px 8 py 1, 12/500) with the type's label, and the time (formatRelativeTime) 12 muted
+     on the right. */
+  .pg { flex: 1; min-height: 0; overflow: hidden; background: hsl(var(--card)); }
+  .phr .acts { margin-left: auto; display: flex; gap: 8px; }
+  .obtn { height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid hsl(var(--input)); border-radius: 10px; font-size: 14px; line-height: 20px; font-weight: 500; color: hsl(var(--foreground)); white-space: nowrap; }
+  .obtn svg.pi { width: 14px; height: 14px; }
+  .body { padding: 0 var(--page-gutter) 32px; display: flex; flex-direction: column; }
+  .em { margin-bottom: 24px; display: flex; flex-direction: column; gap: 12px; }
+  .em .h b { display: block; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .em .h small { display: block; margin-top: 4px; font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); }
+  .em .row { border: 1px solid hsl(var(--border)); border-radius: 12px; padding: 12px; display: flex; align-items: center; justify-content: space-between; font-size: 14px; line-height: 20px; }
+  .sw { width: 44px; height: 24px; border-radius: 999px; border: 2px solid transparent; background: hsl(var(--foreground)); position: relative; }
+  .sw::after { content: ""; position: absolute; top: 0; left: 20px; width: 20px; height: 20px; border-radius: 999px; background: hsl(var(--background)); box-shadow: 0 2px 6px rgb(0 0 0 / .15); }
+  .nl { border: 1px solid hsl(var(--border)); border-radius: 12px; overflow: hidden; }
+  .nh { border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--background)); }
+  .tabs2 { display: flex; align-items: center; gap: 4px; padding: 6px; }
+  .ut { display: flex; align-items: center; padding: 6px 13px; border-radius: 10px; font-size: 14px; line-height: 20px; font-weight: 500; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+  .ut .n { margin-left: 6px; font-size: 12px; line-height: 16px; font-weight: 400; color: hsl(var(--muted-foreground-subtle)); font-variant-numeric: tabular-nums; }
+  .ut.on { background: hsl(var(--secondary)); color: hsl(var(--foreground)); }
+  .ut.hov { background: hsl(var(--accent)); color: hsl(var(--foreground)); }
+  .sel { min-height: 44px; border-top: 1px solid hsl(var(--border)); padding: 6px 16px; display: flex; align-items: center; justify-content: space-between; }
+  .sel .l { margin-left: 4px; display: flex; align-items: center; gap: 12px; font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); }
+  .cbx { width: 16px; height: 16px; border-radius: 8px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); border-radius: 4px; }
+  .qsm { padding: 3px 10px; border-radius: 10px; font-size: 12px; line-height: 16px; font-weight: 500; color: hsl(var(--muted-foreground)); }
+  .lists { position: relative; background: hsl(var(--card)); }
+  .lists ul { list-style: none; margin: 0; padding: 0; }
+  .ni { position: relative; display: flex; gap: 12px; padding: 12px 12px 12px 20px; border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--card)); }
+  .ni .dot { position: absolute; left: 6px; top: 17.6px; width: 8px; height: 8px; border-radius: 999px; background: hsl(var(--highlight)); }
+  .ni .ic { width: 16px; height: 16px; margin-top: 2px; flex: none; color: hsl(var(--muted-foreground)); }
+  .ni .ic svg.pi { width: 16px; height: 16px; }
+  .ni .ic.err { color: hsl(var(--destructive)); }
+  .ni .m { min-width: 0; flex: 1; }
+  .ni .tt { font-size: 14px; line-height: 20px; font-weight: 400; }
+  .ni.un .tt { font-weight: 600; }
+  .ni .ct { margin-top: 2px; font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ni .ft { margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; }
+  .ni .act { padding: 3px 10px; border-radius: 10px; background: hsl(var(--secondary)); font-weight: 500; }
+  .ni .bdg { padding: 1px 8px; border-radius: 8px; border: 1px solid hsl(var(--border)); font-weight: 500; }
+  .ni .tm { margin-left: auto; color: hsl(var(--muted-foreground)); }
+  .belld { position: absolute; right: 4px; top: 4px; width: 8px; height: 8px; border-radius: 999px; background: hsl(var(--highlight)); }
+</style></head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="app" id="app">
+      <div id="sb"></div>
+      <main class="panel" id="panel">
+        <div id="tb"></div>
+        <div class="pg">
+          <div id="hd"></div>
+          <div class="body">
+            <div class="em">
+              <div class="h"><b>Emails from this workspace</b><small>Turn off task and request emails from a workspace. This only changes your own emails, and saves automatically.</small></div>
+              <div class="row"><span>Task and request emails</span><span class="sw"></span></div>
+            </div>
+            <div class="nl" id="nl">
+              <div class="nh">
+                <div class="tabs2" role="tablist" id="tabs"></div>
+                <div class="sel"><span class="l"><span class="cbx"></span><span id="unr"></span></span><span class="qsm">Mark all as read</span></div>
+              </div>
+              <div class="lists" id="lists"></div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+<script src="fa-icons.js"></script>
+<script src="app.js"></script>
+<script src="clip.js"></script>
+<script src="chapter.js"></script>
+<script>
+  CHAPTER({ n: 4, total: 6, module: "Notifications", footerLeft: "Feature Drop · Week 50",
+    title: "For you, Mentions and All<br><em>in Notifications.</em>",
+    line: "Notifications has three tabs, each with its unread count. For you opens first: mentions, requests and tasks sent to you. Mentions shows only comments that mention you, and All shows everything, as before." });
+  const D = 12.4;
+  window.HOLDS = [[5.0, 0.7], [8.3, 0.8], [12.2, 1.3]];
+  const { $, $$, p, out } = C;
+  const PAGES = [["Overview", "piBoard"], ["Requests", "piInbox", 3], ["Order desk", "piFile"], ["Notifications", "piBell"]];
+  $("#sb").outerHTML = APP.sidebar("Notifications", "Order intake", { pages: PAGES });
+  $("#tb").outerHTML = APP.topbar(["Order intake", { label: "Notifications", icon: "piBell" }]);
+  $("#hd").outerHTML = APP.header(["Notifications"]);
+  $(".phr").insertAdjacentHTML("beforeend", `<span class="acts"><span class="obtn">${pi("piGear")}Profile Notifications</span></span>`);
+  // The bell in the sidebar's top row carries the unread dot (notifications-bell.tsx, sidebar: right-1 top-1).
+  const bell = $$(".sb-acts .ib24")[1]; bell.style.position = "relative"; bell.insertAdjacentHTML("beforeend", '<i class="belld"></i>');
+
+  // The notifications, newest first, with the texts the server writes (request-comments.ts, request-assignees.ts,
+  // person-task-assignment-notifications.ts, notification-sender.ts, notification-service.ts, in-app-notifications.ts).
+  // [type, icon, title, content, action, badge, time, unread]
+  const N = [
+    ["comment_mention", "piComment", "Tom de Groot mentioned you in a comment", 'On request: "@Eva Visser can you check the PO number on SO-24117 for Kuipers Hout?"', "View", "Mentioned", "4 minutes ago", true],
+    ["request_comment", "piComment", "New comment on your request", 'Mila Jansen commented on "Order intake": "Delivery address for De Vries Bouw is updated."', "View Request", "Platform", "12 minutes ago", true],
+    ["request_assigned", "piInbox", "New request assigned to you", "Approve price deviation Smit Elektro", "View request", "Request", "22 minutes ago", true],
+    ["workflow_failed", "piCiFailed", "Workflow run failed", "Order intake failed to complete", "Open in Monitoring", "Workflow", "40 minutes ago", true],
+    ["task_assigned", "piInbox", "Tom de Groot passed you a task", "Confirm the delivery date with Van Dijk Metaal", "Open task", "Task", "1 hour ago", true],
+    ["activity_alert", "piCheckCircle", "Monitoring alert: Orders over €10,000", 'Workflow "Order intake" completed and matches your monitoring view "Orders over €10,000".', "Open in Monitoring", "Platform", "2 hours ago", false],
+    ["org_member_joined", "piPeople", "New member joined", "Mila Jansen joined Verbeek", null, "Team", "3 hours ago", false],
+    ["comment_mention", "piComment", "Tom de Groot mentioned you in a comment", 'On request: "@Eva Visser the PO from Bakker Installatietechniek is attached."', "View", "Mentioned", "yesterday", false],
+  ];
+  const TEAM = new Set(["request_comment", "workflow_failed", "org_member_joined"]);
+  const TABS = [["for-you", "For you", (n) => !TEAM.has(n[0])], ["mentions", "Mentions", (n) => n[0] === "comment_mention"], ["all", "All", () => true]];
+  const unread = (f) => N.filter((n) => f(n) && n[7]).length;
+  $("#tabs").innerHTML = TABS.map(([id, label, f]) => `<span class="ut" data-tab="${id}" role="tab">${label}<span class="n">${unread(f) || ""}</span></span>`).join("");
+  const row = ([, icon, title, content, action, badge, time, un, err]) => `<li class="ni${un ? " un" : ""}">${un ? '<i class="dot"></i>' : ""}<span class="ic${err ? " err" : ""}">${pi(icon)}</span>
+    <div class="m"><div class="tt">${title}</div><div class="ct">${content}</div>
+    <div class="ft">${action ? `<span class="act">${action}</span>` : ""}<span class="bdg">${badge}</span><span class="tm">${time}</span></div></div></li>`;
+  $("#lists").innerHTML = TABS.map(([id, , f]) => `<ul data-list="${id}">${N.filter(f).map(row).join("")}</ul>`).join("");
+
+  const app = $("#app");
+  const at = (el, fx = 0.5, fy = 0.5) => { const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(), s = a.width / 1280;
+    return [(r.left - a.left + r.width * fx) / s, (r.top - a.top + r.height * fy) / s]; };
+  const tab = (id) => $(`.ut[data-tab="${id}"]`);
+  const P = { men: at(tab("mentions")), all: at(tab("all")) };
+  const VW = C.STAGE_W, VH = C.STAGE_H, FIT = Math.min(VW / 1280, VH / C.APP_H) * 0.98;
+  const fit = (x0, y0, x1, y1) => { const s = Math.min(VW / (x1 - x0), VH / (y1 - y0)); return [(x0 + x1) / 2, (y0 + y1) / 2 + (VH / s - (y1 - y0)) / 2, s]; };
+  // The one zoom: the notifications panel, edge to edge with a margin, from just above its top, while the tabs change.
+  // The view runs from just above the panel to the window's bottom edge (the list runs on past it, as the page
+  // scrolls): about 1.36x the full view, the panel's full width with a margin.
+  const n0 = at($("#nl"), 0, 0), n1 = at($("#nl"), 1, 1), vTop = n0[1] - 12, bot = C.APP_H;
+  const ww = (bot - vTop) * VW / VH, cx = (n0[0] + n1[0]) / 2;
+  const ZOOM = fit(cx - ww / 2, vTop, cx + ww / 2, bot);
+  const FULL = [640, C.APP_H / 2, FIT];
+  const cam = C.camera(app, VW, VH, [[0, ...FULL], [1.9, ...FULL], [2.5, ...ZOOM], [9.9, ...ZOOM], [10.5, ...FULL], [D, ...FULL]]);
+  const F = (t, [x, y]) => { const m = cam(t).map(x, y); return [C.STAGE_X + m[0], C.STAGE_Y + m[1]]; };
+  const OFF = (fx) => [C.W * fx, C.H + 40];
+  const cur = C.cursor([[3.7, ...OFF(0.42)], [4.35, ...F(4.35, P.men)], [4.6, ...F(4.6, P.men), true], [5.2, ...OFF(0.5)],
+    [6.9, ...OFF(0.5)], [7.55, ...F(7.55, P.all)], [7.8, ...F(7.8, P.all), true], [8.5, ...OFF(0.6)]]);
+  const cap = C.captions([
+    [1.9, 4.0, "Notifications opens on For you.<br><em>What's sent to you, first.</em>"],
+    [4.3, 7.1, "Mentions shows only<br><em>comments that mention you.</em>"],
+    [7.4, 99, "All shows everything,<br><em>as before.</em>"],
+  ]);
+  cam(0);
+  C.run(D, (t) => {
+    cap(t); cam(t); cur(t);
+    const cur2 = t < 4.62 ? "for-you" : t < 7.82 ? "mentions" : "all", since = t < 4.62 ? -9 : t < 7.82 ? 4.62 : 7.82;
+    TABS.forEach(([id, , f]) => {
+      tab(id).classList.toggle("on", id === cur2);
+      $(`ul[data-list="${id}"]`).style.display = id === cur2 ? "" : "none";
+      $(`ul[data-list="${id}"]`).style.opacity = id === cur2 ? out(p(t, since, since + 0.25)) : 0;
+      if (id === cur2) $("#unr").textContent = `${unread(f)} unread`;
+    });
+    tab("mentions").classList.toggle("hov", t >= 4.3 && t < 4.62);
+    tab("all").classList.toggle("hov", t >= 7.5 && t < 7.82);
+  });
+</script>
+</body></html>

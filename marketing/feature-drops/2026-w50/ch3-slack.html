@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Start a workflow from a Slack message</title>
+<link rel="stylesheet" href="clip.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="chapter.css">
+<style>
+  /* Slack: New Message, the native trigger (packages/integrations/src/providers/slack/triggers/new-message.trigger.ts).
+     It runs in the Integration trigger node on the canvas (workflow/node/trigger/integration-v2-trigger-node.tsx):
+     there is no settings sheet, every field sits in the node card. In order: External App (PillInput with the app's
+     logo, "Slack", piX), Action (Select "Slack: New Message"), Credential (credential-selector.tsx: pill select with the
+     connection's name, the Organisation badge and a 6px status dot), then the trigger's own fields through NodeInputs.
+     NodeInputs gets no uiSchema here, so their labels are the field names in words (getLabel → camelCaseToWords →
+     underscoreToWords, shown with `capitalize`): Channel, Resolve Names, Ignore Bot, Ignore Threads; the Yes/No ones are
+     Selects (enumLabels Yes / No), not switches. Then Filters (trigger-filters.tsx): piFilter + "Filters", a chip per
+     active filter (PillButton sm outline: the filter's label + piX); the chip opens a w-72 popover
+     (trigger-filter-chip.tsx) with "Watch More Channels" (Yes/No) and "More Channels" (compact-multi-select.tsx: h-8
+     rounded-md border px-3 text-xs; a w-56 list with Search..., (Select all) and a check per channel), and
+     "Remove More Channels". Channel labels: "#name" (slack/utils.ts formatChannelLabel).
+     Node card (basic-node.tsx, node-header.tsx): rounded-lg border bg-card shadow-sm, min 320px; header px-4 pt-4 pb-3,
+     the NodeRefPill (h-6 rounded-full bg-border, 20px category circle, the node id with spaces) and the description
+     14/500; body border-t px-4 pt-3 pb-4, fields gap-4. Field (node-field-wrapper.tsx): label 12/500 capitalize,
+     hint 11px muted, control mt-2. Selected: highlight border + 6.4px ring at 20%. Handles 10px, 2px muted border.
+     Canvas (workflow-editor.tsx): background, dots in the border colour every 15px, size 2; "Add Action" secondary
+     button top left. The editor's actions sit in the top bar (workflow-canvas-actions.tsx, inBar): status badge
+     "Unpublished changes" (warning, 6px dot), the settings chevron, Find (piSearch), then Run, Feedback, Test
+     (outline) and Publish (primary while there is a draft). */
+  .cv { position: relative; flex: 1; min-height: 0; overflow: hidden; background-color: hsl(var(--background));
+    background-image: radial-gradient(circle, hsl(var(--border)) 0.85px, transparent 1.05px); background-size: 12.75px 12.75px; background-position: 6px 6px; }
+  .cv .addact { position: absolute; left: 16px; top: 16px; height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 999px; background: hsl(var(--secondary)); font-size: 14px; font-weight: 500; z-index: 3; }
+  .cv .addact svg { width: 14px; height: 14px; }
+  .vp { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: scale(.85); }
+  .edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  .edges path { fill: none; stroke: #b1b1b7; stroke-width: 1.2; }
+  .nd { position: absolute; width: 320px; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 12px; box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); }
+  .nd.sel { border-color: hsl(var(--highlight)); box-shadow: 0 0 0 6.4px hsl(var(--highlight) / .2); }
+  .nd .hd { display: flex; flex-direction: column; gap: 8px; padding: 16px 16px 12px; }
+  .nd .hrow { display: flex; align-items: center; gap: 8px; }
+  .nd .hb { margin-left: auto; display: flex; gap: 4px; }
+  .nd .hb i { width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center; color: hsl(var(--foreground)); }
+  .nd .hb i svg { width: 12px; height: 12px; }
+  .rp { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 2px 8px 2px 2px; border-radius: 999px; background: hsl(var(--border)); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; }
+  .rp .ci { width: 20px; height: 20px; border-radius: 999px; display: grid; place-items: center; color: #fff; flex: none; overflow: hidden; }
+  .rp .ci svg { width: 11px; height: 11px; }
+  .rp .ci img { width: 14px; height: 14px; object-fit: contain; }
+  .rp .ci.plum { background: hsl(280 30% 42%); } .rp .ci.hl { background: hsl(var(--highlight)); } .rp .ci.wh { background: #fff; }
+  .rp .ci svg.loader { width: 14px; height: 14px; } .rp .ci svg.loader rect.off { fill: rgb(255 255 255 / .35); }
+  .nd .ds { font-size: 14px; line-height: 20px; font-weight: 500; }
+  .nd .bd { border-top: 1px solid hsl(var(--border)); padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 16px; }
+  .fld { display: flex; flex-direction: column; }
+  .fld > label { font-size: 12px; line-height: 16px; font-weight: 500; }
+  .fld > label .rq { color: hsl(var(--destructive)); margin-left: 2px; }
+  .fld > .ht { margin-top: 2px; font-size: 11px; line-height: 1.25; color: hsl(var(--muted-foreground)); }
+  .fld > .ctl { margin-top: 8px; }
+  .sel-b { height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid hsl(var(--input)); border-radius: 10px; background: hsl(var(--background)); font-size: 14px; line-height: 20px; white-space: nowrap; }
+  .sel-b .v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .sel-b > svg { width: 14px; height: 14px; opacity: .5; flex: none; }
+  .sel-b.hov { background: hsl(var(--accent)); }
+  .sel-b.open { background: hsl(var(--accent)); }
+  .pin { position: relative; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px; border: 1px solid hsl(var(--input)); border-radius: 999px; background: hsl(var(--background)); font-size: 12px; line-height: 16px; }
+  .pin img { width: 16px; height: 16px; border-radius: 6px; object-fit: contain; }
+  .pin .v { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; }
+  .pin .x { width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center; color: hsl(var(--foreground)); }
+  .pin .x svg { width: 12px; height: 12px; }
+  .pin > svg { width: 12px; height: 12px; opacity: .5; margin-right: 6px; }
+  .bdg { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 6px; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); font-size: 11px; font-weight: 500; }
+  .sdot { width: 6px; height: 6px; border-radius: 999px; background: hsl(var(--success)); flex: none; }
+  .flt { display: flex; flex-direction: column; gap: 8px; }
+  .flt .fl { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 500; }
+  .flt .fl svg { width: 12px; height: 12px; color: hsl(var(--muted-foreground)); }
+  .chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border: 1px solid hsl(var(--input)); border-radius: 999px; background: hsl(var(--background)); font-size: 12px; line-height: 16px; font-weight: 500; width: fit-content; }
+  .chip svg { width: 12px; height: 12px; color: hsl(var(--muted-foreground)); }
+  .chip.hov, .chip.open { background: hsl(var(--accent)); }
+  .msg { border: 1px solid hsl(var(--input)); border-radius: 10px; background: hsl(var(--background)); padding: 8px 10px; font-size: 13px; line-height: 22px; }
+  .msg .rp { height: 20px; padding: 0 6px 0 2px; vertical-align: -4px; font-size: 11px; } .msg .rp .ci { width: 16px; height: 16px; } .msg .rp .ci svg { width: 9px; height: 9px; }
+  .prow { display: flex; gap: 6px; }
+  .pbtn { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border: 1px solid hsl(var(--input)); border-radius: 999px; font-size: 12px; font-weight: 500; }
+  .pbtn svg { width: 12px; height: 12px; }
+  .hdl { position: absolute; width: 10px; height: 10px; border-radius: 999px; border: 2px solid hsl(var(--muted-foreground)); background: hsl(var(--background)); top: 24px; }
+  .hdl.o { right: -6px; } .hdl.i { left: -6px; }
+  /* Dropdowns (ui/dropdown-menu, popover): white, 1px border, rounded, shadow-md, p-1; items 14px (12px in the
+     multi-select), rounded, 8×6. */
+  .pop { position: absolute; z-index: 20; background: #fff; border: 1px solid hsl(var(--border)); border-radius: 10px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -2px rgb(0 0 0 / .1); display: none; }
+  .dd { width: 276px; padding: 4px; }
+  .dd .it { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 14px; line-height: 20px; }
+  .dd .it .ck { margin-left: auto; width: 14px; height: 14px; display: grid; place-items: center; }
+  .dd .it .ck svg { width: 12px; height: 12px; }
+  .dd .it.hov { background: hsl(var(--accent)); }
+  .fpop { width: 288px; padding: 16px; display: none; flex-direction: column; gap: 12px; }
+  .fpop .lb { font-size: 12px; line-height: 16px; font-weight: 500; }
+  .fpop .grp { display: flex; flex-direction: column; gap: 6px; }
+  .ms { height: 32px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border: 1px solid hsl(var(--input)); border-radius: 10px; background: hsl(var(--background)); font-size: 12px; color: hsl(var(--muted-foreground)); }
+  .ms.on { color: hsl(var(--foreground)); }
+  .ms svg { width: 12px; height: 12px; opacity: .5; }
+  .ms.hov, .ms.open { background: hsl(var(--muted)); }
+  .rmv { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; margin-top: 4px; border-radius: 999px; font-size: 14px; font-weight: 500; color: hsl(var(--foreground)); }
+  .rmv svg { width: 14px; height: 14px; }
+  .mlist { width: 224px; padding: 0; overflow: hidden; }
+  .mlist .srch { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-bottom: 1px solid hsl(var(--border)); font-size: 12px; color: hsl(var(--muted-foreground)); }
+  .mlist .srch svg { width: 12px; height: 12px; }
+  .mlist .its { padding: 4px; }
+  .mlist .it { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 12px; line-height: 16px; }
+  .mlist .it .bx { width: 14px; height: 14px; display: grid; place-items: center; color: hsl(var(--foreground)); }
+  .mlist .it .bx svg { width: 12px; height: 12px; }
+  .mlist .it.hov { background: hsl(var(--accent)); }
+  .mlist .it.dim { color: hsl(var(--muted-foreground)); }
+  /* Top bar: the editor's own buttons (ui/button default h-8, rounded 10px; outline; primary navy). */
+  .tbar .wb { height: 32px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid hsl(var(--input)); border-radius: 10px; font-size: 14px; font-weight: 500; background: transparent; }
+  .tbar .wb.pri { background: hsl(var(--primary)); border-color: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+  .tbar .stb { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 999px; background: hsl(var(--warning) / .1); color: hsl(var(--warning)); font-size: 12px; font-weight: 500; margin-right: 4px; white-space: nowrap; }
+  .tbar .stb i { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+  .tbar .ghi { width: 32px; height: 32px; display: grid; place-items: center; color: hsl(var(--foreground)); border-radius: 10px; }
+  .tbar .ghi svg { width: 14px; height: 14px; }
+</style></head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="app" id="app">
+      <div id="sb"></div>
+      <main class="panel" id="panel">
+        <div id="tb"></div>
+        <div class="cv" id="cv">
+          <span class="addact"><span data-pi="piPlus"></span>Add Action</span>
+          <div class="vp" id="vp">
+            <svg class="edges" id="edges" width="1400" height="1100"></svg>
+            <!-- The trigger -->
+            <div class="nd sel" id="n-trig" style="left:52px;top:60px">
+              <div class="hd"><div class="hrow"><span class="rp"><span class="ci plum" data-pi="piPlug"></span>trigger</span><span class="hb"><i data-pi="piRepeat"></i><i data-pi="piChevronUp"></i></span></div>
+                <div class="ds">Start this workflow when something happens in a connected app.</div></div>
+              <div class="bd">
+                <div class="fld"><label>External App</label><div class="ht">The integration to receive events from</div>
+                  <div class="ctl"><div class="pin"><img class="slack" alt=""><span class="v">Slack</span><span class="x" data-pi="piX"></span></div></div></div>
+                <div class="fld"><label>Action</label><div class="ht">The event that starts this workflow</div>
+                  <div class="ctl"><div class="sel-b"><span class="v">Slack: New Message</span><span data-pi="piChevron"></span></div></div></div>
+                <div class="fld"><label>Credential</label><div class="ht">The account used for this trigger</div>
+                  <div class="ctl"><div class="pin"><span class="v">Verbeek Slack <span class="bdg">Organisation</span></span><i class="sdot"></i><span data-pi="piChevron"></span></div></div></div>
+                <div class="fld" id="f-ch"><label>Channel<span class="rq">*</span></label>
+                  <div class="ctl"><div class="sel-b"><span class="v">#orders</span><span data-pi="piChevron"></span></div></div></div>
+                <div class="fld"><label>Resolve Names</label>
+                  <div class="ctl"><div class="sel-b"><span class="v">No</span><span data-pi="piChevron"></span></div></div></div>
+                <div class="fld"><label>Ignore Bot</label>
+                  <div class="ctl"><div class="sel-b" id="s-bot"><span class="v" id="v-bot">No</span><span data-pi="piChevron"></span></div></div></div>
+                <div class="fld"><label>Ignore Threads</label>
+                  <div class="ctl"><div class="sel-b" id="s-thr"><span class="v" id="v-thr">No</span><span data-pi="piChevron"></span></div></div></div>
+                <div class="flt"><span class="fl"><span data-pi="piFilter"></span>Filters</span>
+                  <span class="chip" id="chip">More Channels<span data-pi="piX"></span></span></div>
+              </div>
+              <span class="hdl o"></span>
+            </div>
+            <!-- The Agent step -->
+            <div class="nd" id="n-agent" style="left:432px;top:60px">
+              <div class="hd"><div class="hrow"><span class="rp"><span class="ci hl" id="agmark"></span>read order</span></div>
+                <div class="ds">Read the order in the message and match the customer and items in Exact Online.</div></div>
+              <div class="bd">
+                <div class="fld"><label>Message</label>
+                  <div class="ctl"><div class="msg">Read this order from Slack: <span class="rp"><span class="ci plum" data-pi="piPlug"></span>trigger.text</span> Find the customer and every item in Exact Online and return the order lines.</div></div></div>
+                <div class="prow"><span class="pbtn"><span data-pi="piExtensions"></span>Add Skill</span><span class="pbtn"><span data-pi="piPaperclip"></span>Add Attachment</span></div>
+                <div class="fld"><label>Model</label>
+                  <div class="ctl"><div class="sel-b"><span class="v">Sonnet 5.5</span><span data-pi="piChevron"></span></div></div></div>
+              </div>
+              <span class="hdl i"></span><span class="hdl o"></span>
+            </div>
+            <!-- Exact Online -->
+            <div class="nd" id="n-exact" style="left:812px;top:60px">
+              <div class="hd"><div class="hrow"><span class="rp"><span class="ci wh"><img class="exact" alt=""></span>create sales order</span></div>
+                <div class="ds">Create the sales order in Exact Online.</div></div>
+              <div class="bd">
+                <div class="fld"><label>Credential</label><div class="ht">The account used for this action</div>
+                  <div class="ctl"><div class="pin"><span class="v">Exact Online <span class="bdg">Organisation</span></span><i class="sdot"></i><span data-pi="piChevron"></span></div></div></div>
+                <div class="fld"><label>Customer</label>
+                  <div class="ctl"><div class="msg"><span class="rp"><span class="ci hl agm"></span>read order.customer</span></div></div></div>
+                <div class="fld"><label>Lines</label>
+                  <div class="ctl"><div class="msg"><span class="rp"><span class="ci hl agm"></span>read order.lines</span></div></div></div>
+              </div>
+              <span class="hdl i"></span><span class="hdl o"></span>
+            </div>
+          </div>
+          <!-- Open menus, in canvas pixels -->
+          <div class="pop fpop" id="fpop">
+            <div class="grp"><span class="lb">Watch More Channels</span><div class="sel-b"><span class="v">Yes</span><span data-pi="piChevron"></span></div></div>
+            <div class="grp"><span class="lb">More Channels</span><div class="ms" id="ms"><span id="ms-v">Select...</span><span data-pi="piChevron"></span></div></div>
+            <span class="rmv"><span data-pi="piTrash"></span>Remove More Channels</span>
+          </div>
+          <div class="pop mlist" id="mlist">
+            <div class="srch"><span data-pi="piSearch"></span>Search...</div>
+            <div class="its" id="mits"></div>
+          </div>
+          <div class="pop dd" id="dd-bot"><div class="it" id="bot-yes">Yes</div><div class="it">No<span class="ck" data-pi="piCheck"></span></div></div>
+          <div class="pop dd" id="dd-thr"><div class="it" id="thr-yes">Yes</div><div class="it">No<span class="ck" data-pi="piCheck"></span></div></div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+<script src="fa-icons.js"></script>
+<script>
+const PI_EXTRA = {"piPlug":[16,16,["M6 0.75L6 3L10 3L10 0.75C10 0.543 10.073 0.366 10.22 0.22C10.366 0.073 10.543 0 10.75 0C10.957 0 11.134 0.073 11.28 0.22C11.427 0.366 11.5 0.543 11.5 0.75L11.5 3L13.25 3C13.457 3 13.634 3.073 13.78 3.22C13.927 3.366 14 3.543 14 3.75L14 5.75C14 7.407 13.414 8.821 12.243 9.993C11.252 10.984 10.088 11.555 8.75 11.708L8.75 15.25C8.75 15.457 8.677 15.634 8.53 15.78C8.384 15.927 8.207 16 8 16C7.793 16 7.616 15.927 7.47 15.78C7.323 15.634 7.25 15.457 7.25 15.25L7.25 11.708C5.912 11.555 4.748 10.984 3.757 9.993C2.586 8.821 2 7.407 2 5.75L2 3.75C2 3.543 2.073 3.366 2.22 3.22C2.366 3.073 2.543 3 2.75 3L4.5 3L4.5 0.75C4.5 0.543 4.573 0.366 4.72 0.22C4.866 0.073 5.043 0 5.25 0C5.457 0 5.634 0.073 5.78 0.22C5.927 0.366 6 0.543 6 0.75ZM3.5 4.5L3.5 5.75C3.5 6.993 3.939 8.053 4.818 8.932C5.697 9.811 6.757 10.25 8 10.25C9.243 10.25 10.303 9.811 11.182 8.932C12.061 8.053 12.5 6.993 12.5 5.75L12.5 4.5L3.5 4.5Z"]],"piSpinner":[16,16,["M8 0.75C10.002 0.75 11.711 1.458 13.127 2.873C14.542 4.289 15.25 5.998 15.25 8C15.25 8.207 15.177 8.384 15.03 8.53C14.884 8.677 14.707 8.75 14.5 8.75C14.293 8.75 14.116 8.677 13.97 8.53C13.823 8.384 13.75 8.207 13.75 8C13.75 6.412 13.189 5.057 12.066 3.934C10.943 2.811 9.588 2.25 8 2.25C7.793 2.25 7.616 2.177 7.47 2.03C7.323 1.884 7.25 1.707 7.25 1.5C7.25 1.293 7.323 1.116 7.47 0.97C7.616 0.823 7.793 0.75 8 0.75ZM8 15.25C5.998 15.25 4.289 14.542 2.873 13.127C1.458 11.711 0.75 10.002 0.75 8C0.75 7.793 0.823 7.616 0.97 7.47C1.116 7.323 1.293 7.25 1.5 7.25C1.707 7.25 1.884 7.323 2.03 7.47C2.177 7.616 2.25 7.793 2.25 8C2.25 9.588 2.811 10.943 3.934 12.066C5.057 13.189 6.412 13.75 8 13.75C8.207 13.75 8.384 13.823 8.53 13.97C8.677 14.116 8.75 14.293 8.75 14.5C8.75 14.707 8.677 14.884 8.53 15.03C8.384 15.177 8.207 15.25 8 15.25Z"]]};
+const SLACK_LOGO = "data:image/png;base64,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";
+</script>
+<script src="app.js"></script>
+<script src="clip.js"></script>
+<script src="chapter.js"></script>
+<script>
+  // Icons the shell doesn't carry (Pierre, at 3aa9377).
+  Object.assign(PI, PI_EXTRA);
+</script>
+<script>
+  CHAPTER({ n: 3, total: 6, module: "Workflows", footerLeft: "Feature Drop · Week 50",
+    title: "Start a workflow<br><em>from a Slack message.</em>",
+    line: "Slack: New Message is a trigger for workflows. Pick the Slack channels to watch, and every new message in them starts a run. Leave out messages from bots and replies in threads if you like." });
+  const D = 11.0;
+  window.HOLDS = [[4.9, 0.5], [9.6, 0.5], [10.8, 1.2]];
+  const { $, $$, p, out } = C;
+  $("#sb").outerHTML = APP.sidebar("Workflows", "Order intake");
+  const tbActions = `<span class="stb"><i></i>Unpublished changes</span><span class="ghi">${pi("piChevron")}</span><span class="ghi">${pi("piSearch")}</span>`
+    + `<span class="wb">Run</span><span class="wb">Feedback</span><span class="wb">Test</span><span class="wb pri">Publish</span>`;
+  $("#tb").outerHTML = APP.topbar(["Order intake", { label: "Order intake", icon: "piWorkflow" }], { actions: tbActions });
+  $$("[data-pi]").forEach((el) => (el.innerHTML = pi(el.dataset.pi)));
+  $$("img.slack").forEach((el) => (el.src = SLACK_LOGO));
+  $$("img.exact").forEach((el) => (el.src = APP.EXACT));
+  $("#agmark").innerHTML = APP.loader(14); $$(".agm").forEach((el) => (el.innerHTML = APP.loader(10)));
+  const CH = ["#general", "#orders", "#orders-be", "#sales", "#support"];
+  $("#mits").innerHTML = `<div class="it dim"><span class="bx"></span>(Select all)</div>` + CH.map((c) => `<div class="it" data-ch="${c}"><span class="bx"></span>${c}</div>`).join("");
+
+  const app = $("#app"), cv = $("#cv");
+  const at = (el, fx = 0.5, fy = 0.5) => { const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(), s = a.width / 1280;
+    return [(r.left - a.left + r.width * fx) / s, (r.top - a.top + r.height * fy) / s]; };
+  const box = (el) => { const [x0, y0] = at(el, 0, 0), [x1, y1] = at(el, 1, 1); return [x0, y0, x1, y1]; };
+  // Place a popover in canvas pixels under (or over) an element.
+  const place = (pop, el, side = "bottom", dx = 0) => {
+    const c = cv.getBoundingClientRect(), r = el.getBoundingClientRect(), s = app.getBoundingClientRect().width / 1280;
+    pop.style.display = pop.classList.contains("fpop") ? "flex" : "block";
+    pop.style.left = (r.left - c.left) / s + dx + "px";
+    pop.style.top = side === "bottom" ? (r.bottom - c.top) / s + 5 + "px" : (r.top - c.top) / s - 5 - pop.offsetHeight + "px";
+  };
+  // Edges: from each output handle to the next node's input handle (straight here, the nodes share a top).
+  const hd = (el) => { const c = $("#vp").getBoundingClientRect(), r = el.getBoundingClientRect(), s = c.width / $("#vp").offsetWidth || 1;
+    return [(r.left - c.left + r.width / 2) / 0.85 / (app.getBoundingClientRect().width / 1280), (r.top - c.top + r.height / 2) / 0.85 / (app.getBoundingClientRect().width / 1280)]; };
+  const [o1, i2, o2, i3] = [hd($("#n-trig .hdl.o")), hd($("#n-agent .hdl.i")), hd($("#n-agent .hdl.o")), hd($("#n-exact .hdl.i"))];
+  $("#edges").innerHTML = `<path d="M${o1[0] + 5} ${o1[1]} L${i2[0] - 5} ${i2[1]}"/><path d="M${o2[0] + 5} ${o2[1]} L${i3[0] - 5} ${i3[1]}"/>`;
+
+  // Layouts, measured with each menu as it is at its click.
+  const P = { chip: at($("#chip"), 0.4, 0.5), bot: at($("#s-bot"), 0.3, 0.5), thr: at($("#s-thr"), 0.3, 0.5) };
+  place($("#fpop"), $("#chip")); P.ms = at($("#ms"), 0.35, 0.5);
+  place($("#mlist"), $("#ms"), "top"); P.be = at($(`[data-ch="#orders-be"]`), 0.3, 0.5);
+  const fpB = box($("#fpop")), mlB = box($("#mlist"));
+  P.away = [fpB[2] + 120, fpB[1] + 60];
+  $("#fpop").style.display = "none"; $("#mlist").style.display = "none";
+  place($("#dd-bot"), $("#s-bot")); P.botY = at($("#bot-yes"), 0.25, 0.5); const ddB = box($("#dd-bot")); $("#dd-bot").style.display = "none";
+  place($("#dd-thr"), $("#s-thr")); P.thrY = at($("#thr-yes"), 0.25, 0.5); const dtB = box($("#dd-thr")); $("#dd-thr").style.display = "none";
+  const trigB = box($("#n-trig")), cvB = box(cv);
+  window.__P = { P, fpB, mlB, ddB, dtB, trigB, cvB };
+
+  const VW = C.STAGE_W, VH = C.STAGE_H, FIT = Math.min(VW / 1280, VH / C.APP_H) * 0.98;
+  const fit = (x0, y0, x1, y1) => { const s = Math.min(VW / (x1 - x0), VH / (y1 - y0)); return [(x0 + x1) / 2, (y0 + y1) / 2 + (VH / s - (y1 - y0)) / 2, s]; };
+  // The one zoom: the canvas from its left edge, over the trigger's fields and every menu that opens, while the
+  // channels and the two switches are set.
+  // Frame: from the Channel field's label to below the open filter, from the canvas's left edge.
+  const chB = box($("#f-ch")), zy0 = chB[1] - 10, zy1 = C.APP_H, zw = (zy1 - zy0) * VW / VH;
+  const ZOOM = fit(cvB[0], zy0, cvB[0] + zw, zy1);
+  const FULL = [640, C.APP_H / 2, FIT];
+  const cam = C.camera(app, VW, VH, [[0, ...FULL], [2.0, ...FULL], [2.6, ...ZOOM], [9.9, ...ZOOM], [10.5, ...FULL], [D, ...FULL]]);
+  const F = (t, [x, y]) => { const m = cam(t).map(x, y); return [C.STAGE_X + m[0], C.STAGE_Y + m[1]]; };
+  const OFF = (fx) => [C.W * fx, C.H + 40];
+  const cur = C.cursor([
+    [2.4, ...OFF(0.4)], [3.0, ...F(3.0, P.chip)], [3.2, ...F(3.2, P.chip), true],
+    [3.75, ...F(3.75, P.ms)], [3.95, ...F(3.95, P.ms), true],
+    [4.5, ...F(4.5, P.be)], [4.7, ...F(4.7, P.be), true],
+    [5.5, ...F(5.5, P.away)], [5.7, ...F(5.7, P.away), true],
+    [7.0, ...F(7.0, P.bot)], [7.25, ...F(7.25, P.bot), true],
+    [7.8, ...F(7.8, P.botY)], [8.0, ...F(8.0, P.botY), true],
+    [8.55, ...F(8.55, P.thr)], [8.75, ...F(8.75, P.thr), true],
+    [9.3, ...F(9.3, P.thrY)], [9.5, ...F(9.5, P.thrY), true],
+    [10.2, ...OFF(0.55)]]);
+  const cap = C.captions([
+    [1.9, 6.2, "Pick the channels to watch.<br><em>Every new message starts a run.</em>"],
+    [6.5, 99, "Leave out bots and threads.<br><em>Set both to Yes.</em>"],
+  ]);
+  const showPop = (el, on, t0) => { el.style.display = on ? (el.classList.contains("fpop") ? "flex" : "block") : "none"; el.style.opacity = on ? out(p(t, t0, t0 + 0.15)) : 0; };
+  let t = 0;
+  cam(0);
+  C.run(D, (tt) => {
+    t = tt; cap(t); cam(t); cur(t);
+    // Beat 1: the More Channels filter, #orders-be picked.
+    const fOpen = t >= 3.22 && t < 5.72, lOpen = t >= 3.97 && t < 5.72, picked = t >= 4.72;
+    if (fOpen) place($("#fpop"), $("#chip")); showPop($("#fpop"), fOpen, 3.22);
+    if (lOpen) place($("#mlist"), $("#ms"), "top"); showPop($("#mlist"), lOpen, 3.97);
+    $("#chip").classList.toggle("hov", t >= 2.95 && t < 3.22); $("#chip").classList.toggle("open", fOpen);
+    $("#ms").classList.toggle("hov", t >= 3.7 && t < 3.97); $("#ms").classList.toggle("open", lOpen);
+    $("#ms-v").textContent = picked ? "#orders-be" : "Select..."; $("#ms").classList.toggle("on", picked);
+    const be = $(`[data-ch="#orders-be"]`);
+    be.querySelector(".bx").innerHTML = picked ? pi("piCheck") : ""; be.classList.toggle("hov", t >= 4.45 && t < 5.72);
+    // Beat 2: Ignore Bot and Ignore Threads set to Yes.
+    const bOpen = t >= 7.27 && t < 8.02, rOpen = t >= 8.77 && t < 9.52;
+    showPop($("#dd-bot"), bOpen, 7.27); if (bOpen) place($("#dd-bot"), $("#s-bot"));
+    showPop($("#dd-thr"), rOpen, 8.77); if (rOpen) place($("#dd-thr"), $("#s-thr"));
+    $("#s-bot").classList.toggle("hov", t >= 6.95 && t < 7.27); $("#s-bot").classList.toggle("open", bOpen);
+    $("#s-thr").classList.toggle("hov", t >= 8.5 && t < 8.77); $("#s-thr").classList.toggle("open", rOpen);
+    $("#bot-yes").classList.toggle("hov", t >= 7.75); $("#thr-yes").classList.toggle("hov", t >= 9.25);
+    $("#v-bot").textContent = t >= 8.02 ? "Yes" : "No"; $("#v-thr").textContent = t >= 9.52 ? "Yes" : "No";
+  });
+</script>
+</body></html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Shell test</title>
+<link rel="stylesheet" href="clip.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="chapter.css">
+<style>
+  /* A scratch page to check the Week 50 shell: the organisation sidebar, the top bar and the shared page header
+     over an empty page. Not a chapter. */
+  .empty { margin: 8px var(--page-gutter) 0; height: 180px; border: 1px dashed hsl(var(--border)); border-radius: 12px; }
+</style></head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="app" id="app">
+      <div id="sb"></div>
+      <main class="panel" id="panel">
+        <div id="tb"></div>
+        <div id="hd"></div>
+        <div class="empty"></div>
+      </main>
+    </div>
+  </div>
+</div>
+<script src="fa-icons.js"></script>
+<script src="app.js"></script>
+<script src="clip.js"></script>
+<script src="chapter.js"></script>
+<script>
+  CHAPTER({ n: 1, total: 1, module: "Navigation", footerLeft: "Feature Drop · Week 50", title: "Shell test", line: "" });
+  const { $ } = C;
+  const q = new URLSearchParams(location.search);
+  $("#sb").outerHTML = APP.sidebar("Overview", "Order intake", { hover: q.get("hover") || undefined });
+  $("#tb").outerHTML = APP.topbar(["Order intake", { label: "Overview", icon: "piBoard" }], { actions: APP.pageActions() });
+  $("#hd").outerHTML = APP.header(["Overview"]);
+  const app = $("#app"), VW = C.STAGE_W, VH = C.STAGE_H, FIT = Math.min(VW / 1280, VH / C.APP_H) * 0.98;
+  const FULL = [640, C.APP_H / 2, FIT];
+  const cam = C.camera(app, VW, VH, [[0, ...FULL], [2, ...FULL]]);
+  C.run(2, (t) => { cam(t); $("#hook").style.display = "none"; });
+</script>
+</body></html>

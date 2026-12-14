@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Split a metric chart by another metric</title>
+<link rel="stylesheet" href="clip.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="chapter.css">
+<style>
+  /* #11938: a chart over a tracked metric can be split by another tracked metric of the same run. In the widget
+     settings panel the "Split by" Select (data-table-widget-options.tsx SplitByField) shows for tracked-metric charts
+     over time: "None", then the other tracked metrics by name; helper "One line per value of this metric, or bars
+     stacked by it". Runs with nothing recorded show as "No value" (NO_SPLIT_VALUE). Grouping by value instead is the
+     "by" Select of the query row (query-builder.tsx): None, Created At, Value, Workflow, then the other metrics; a
+     metric there groups the chart by its values, Split by goes, and the visualisation resolves to the first that fits
+     a categorical shape: Bar chart (use-widget-form-state.ts resolveVisualisation, visualisations.ts order).
+     The panel (dashboard-grid-layout.tsx, ui/side-panel.tsx): in edit mode the gear opens a 400px push panel behind
+     the page (the page gets margin-right 400 and rounded right corners); pl 8, py 8, pr 8; bg-card rounded-lg 0.5px
+     border. Header min-h 48, border-b, py 8 pl 16 pr 8: the chart type's name 14/600, ghost ••• and X. Body p 16,
+     fields gap 20; label 14/500 leading-none; Select trigger rounded-md border-input bg-background px 12 py 5 (32px)
+     with a 16px chevron at 50%; helper 12 muted. Select content (popper): 4px below, trigger width (min 128),
+     rounded-md border shadow-md, p 4; item py 6 pl 8 pr 32 14px rounded-sm, the chosen one with a 14px check at right 8.
+     The selected cell: .widget-selected::after inset -20, radius 20, 2px info ring and a 6px info/10 halo.
+     The editing chip (editing-mode-chip.tsx): fixed top 16, right 400+24; bg-foreground, 12/500 background text,
+     rounded-lg, py 2 pl 12 pr 2, gap 6: pencil 12px "Editing", ghost X, primary check.
+     Chart (charts/line-chart.tsx, cartesian-plot.tsx, chart-legend.tsx): 220px, horizontal grid lines in border,
+     ticks 12 muted tabular; lines 2px, gently curved, a dot (r 3.5, 1.5 card stroke) on the last point; legend above
+     only with 2+ series, xs muted, gap-x 16, a 12x10 swatch line of 4px; series chart-1..6 (sky, teal, amber, plum,
+     rose, olive). Card (White card): rounded-lg border bg-card p 20; Subheading title 14 muted; description mt 2. */
+  .app { --info: 210 45% 45%; }
+  .page { position: relative; flex: none; width: 628px; display: flex; flex-direction: column; background: hsl(var(--card)); border-radius: 0 12px 12px 0; overflow: hidden; z-index: 1; }
+  .grid { padding: 4px var(--page-gutter) 0; display: flex; flex-direction: column; gap: 40px; }
+  .cell { position: relative; }
+  .srow { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .stc { border: 1px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--card)); padding: 16px; display: flex; align-items: center; gap: 12px; }
+  .stc .sib { width: 44px; height: 44px; border-radius: 12px; background: hsl(var(--muted)); display: grid; place-items: center; color: hsl(var(--muted-foreground)); flex: none; }
+  .stc .sib svg.pi { width: 18px; height: 18px; }
+  .stc b { display: block; font-family: "Public Sans", sans-serif; font-size: 30px; line-height: 36px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .stc small { display: block; font-size: 12px; line-height: 16px; text-transform: uppercase; letter-spacing: .05em; color: hsl(var(--muted-foreground)); }
+  .cell.sel::after { content: ""; position: absolute; inset: -20px; border-radius: 20px; box-shadow: 0 0 0 2px hsl(var(--info)), 0 0 0 6px hsl(var(--info) / .1); pointer-events: none; }
+  .wc { border: 1px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--card)); padding: 20px; }
+  .wc .ttl { font-size: 14px; line-height: 20px; color: hsl(var(--muted-foreground)); }
+  .wc .dsc { margin-top: 2px; font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); }
+  .lg { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 12px 0 4px; min-height: 16px; font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); }
+  .lg span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .lg svg { width: 12px; height: 10px; }
+  svg.ch { display: block; width: 100%; height: 220px; overflow: visible; font-family: "Public Sans", sans-serif; }
+  svg.ch text { font-size: 12px; fill: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
+  .chip { position: absolute; top: 16px; right: 24px; z-index: 5; display: inline-flex; align-items: center; gap: 6px; padding: 2px 2px 2px 12px; border-radius: 12px; background: hsl(var(--foreground)); color: hsl(var(--background)); font-size: 12px; line-height: 16px; font-weight: 500; box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+  .chip .o { display: inline-flex; align-items: center; gap: 6px; } .chip .o svg.pi { width: 12px; height: 12px; }
+  .chip .b { width: 28px; height: 28px; border-radius: 10px; display: grid; place-items: center; } .chip .b svg.pi { width: 14px; height: 14px; }
+  .chip .b.pri { background: hsl(var(--highlight)); color: #fff; }
+  .wsp { position: absolute; top: 0; right: 0; bottom: 0; width: 400px; padding: 8px 8px 8px 8px; z-index: 0; }
+  .wsp .sf { height: 100%; background: hsl(var(--card)); border: .5px solid hsl(var(--border)); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; }
+  .wsp .sh { min-height: 48px; flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 16px; border-bottom: 1px solid hsl(var(--border)); }
+  .wsp .sh b { flex: 1; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .wsp .sh .ib32 { color: hsl(var(--foreground)); }
+  .wsp .sb2 { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+  .wsp .sbody { padding: 16px; display: flex; flex-direction: column; gap: 20px; }
+  .fld { display: flex; flex-direction: column; gap: 8px; }
+  .fld.m { gap: 12px; }
+  .lbl { font-size: 14px; line-height: 14px; font-weight: 500; display: flex; align-items: center; justify-content: space-between; }
+  .hlp { font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); }
+  .st { position: relative; height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 12px; border: 1px solid hsl(var(--input)); border-radius: 10px; background: hsl(var(--background)); font-size: 14px; line-height: 20px; white-space: nowrap; min-width: 0; }
+  .st .v { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+  .st .v em { font-style: normal; color: hsl(var(--muted-foreground)); }
+  .st .v svg.pi { width: 12px; height: 12px; color: hsl(var(--muted-foreground)); flex: none; }
+  .st > svg.pi { width: 16px; height: 16px; opacity: .5; flex: none; }
+  .st.ph .v { color: hsl(var(--muted-foreground)); }
+  .st.hov { background: hsl(var(--accent)); }
+  .inp { height: 32px; padding: 5px 12px; border: 1px solid hsl(var(--input)); border-radius: 10px; font-size: 14px; line-height: 20px; color: hsl(var(--muted-foreground)); }
+  .ta { height: 76px; border: 1px solid hsl(var(--input)); border-radius: 10px; }
+  .swr { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .swr .tx b { display: block; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .swr .tx small { display: block; font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); }
+  .sw { flex: none; width: 44px; height: 24px; border-radius: 999px; border: 2px solid transparent; background: hsl(var(--input)); position: relative; }
+  .sw::after { content: ""; position: absolute; top: 0; left: 0; width: 20px; height: 20px; border-radius: 999px; background: hsl(var(--background)); box-shadow: 0 2px 6px rgb(0 0 0 / .15); }
+  .qr { display: flex; align-items: center; gap: 8px; }
+  .qr .by { font-size: 14px; color: hsl(var(--muted-foreground)); }
+  .vg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .vc { border: 1px solid hsl(var(--input)); border-radius: 10px; background: hsl(var(--card)); padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .vc b { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; font-weight: 500; white-space: nowrap; }
+  .vc b svg { width: 13px; height: 13px; flex: none; }
+  .vc span { font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); }
+  .vc.on { border-color: hsl(var(--primary)); }
+  .dd { position: absolute; z-index: 20; background: #fff; border: 1px solid hsl(var(--border)); border-radius: 10px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -2px rgb(0 0 0 / .1); padding: 4px; display: none; }
+  .dd .it { position: relative; display: flex; align-items: center; gap: 6px; padding: 6px 32px 6px 8px; border-radius: 8px; font-size: 14px; line-height: 20px; white-space: nowrap; }
+  .dd .it svg.pi { width: 12px; height: 12px; color: hsl(var(--muted-foreground)); }
+  .dd .it .ck { position: absolute; right: 8px; top: 9px; width: 14px; height: 14px; display: grid; place-items: center; } .dd .it .ck svg.pi { width: 14px; height: 14px; color: hsl(var(--foreground)); }
+  .dd .it.hov { background: hsl(var(--accent)); }
+</style></head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="app" id="app">
+      <div id="sb"></div>
+      <div class="page" id="page">
+        <div id="tb"></div>
+        <div id="hd"></div>
+        <div class="grid">
+          <div class="srow"><div class="stc"><span class="sib" data-pi="piInbox"></span><span><b>412</b><small>Orders this month</small></span></div>
+            <div class="stc"><span class="sib" data-pi="piWaiting"></span><span><b>22 min</b><small>Avg. handling time</small></span></div></div>
+          <div class="cell sel" id="cell"><div class="wc" id="wc">
+            <div class="ttl">Fields filled correctly</div><div class="dsc">Share of order fields the Agent filled in correctly</div>
+            <div class="lg" id="lg"></div><svg class="ch" id="ch"></svg>
+          </div></div>
+        </div>
+        <span class="chip" id="chip"></span>
+      </div>
+      <div class="wsp"><div class="sf">
+        <div class="sh"><b id="ptitle">Line chart</b><span class="ib32" data-pi="piEllipsis"></span><span class="ib32" data-pi="piX"></span></div>
+        <div class="sb2"><div class="sbody" id="sbody">
+          <div class="fld"><div class="lbl">Source</div><div class="st"><span class="v">Tracked Metrics</span><span data-pi="piChevron"></span></div><div class="hlp">Where this widget's data comes from</div></div>
+          <div class="fld"><div class="lbl">Custom title<span class="st" style="width:128px;height:28px;font-weight:400"><span class="v">Subheading</span><span data-pi="piChevron"></span></span></div><div class="inp">Fields filled correctly</div><div class="hlp">Shown as the widget's heading on the page</div></div>
+          <div class="fld"><div class="lbl">Description</div><div class="ta"></div><div class="hlp">A short note shown under the heading</div></div>
+          <div class="swr"><span class="tx"><b>Hide title</b><small>Leave the heading off the widget, for example under a page heading of its own</small></span><span class="sw"></span></div>
+          <div class="swr"><span class="tx"><b>Time frame picker</b><small>Let people change the time frame from the widget's top right corner</small></span><span class="sw"></span></div>
+          <div class="swr"><span class="tx"><b>AI insight</b><small>Add an AI-generated comment to explain the data</small></span><span class="sw"></span></div>
+          <div class="fld m" id="which">
+            <div class="fld"><div class="lbl">Which metric</div><div class="st"><span class="v">Fields filled correctly <em>(number, %)</em></span><span data-pi="piChevron"></span></div><div class="hlp">The tracked metric this widget displays</div></div>
+            <div class="qr"><span class="st" style="width:120px"><span class="v">Average</span><span data-pi="piChevron"></span></span><span class="st" style="flex:1"><span class="v">Value</span><span data-pi="piChevron"></span></span><span class="by">by</span>
+              <span class="st" style="flex:1" id="byt"><span class="v" id="byv"></span><span data-pi="piChevron"></span></span><span class="st" style="width:100px" id="wk"><span class="v">Week</span><span data-pi="piChevron"></span></span></div>
+          </div>
+          <div class="fld" id="split"><div class="lbl">Split by</div><div class="st" id="spt"><span class="v" id="spv">None</span><span data-pi="piChevron"></span></div><div class="hlp">One line per value of this metric, or bars stacked by it</div></div>
+          <div class="fld"><div class="lbl">Visualisation</div><div class="vg" id="vg"></div></div>
+          <div class="fld"><div class="lbl">Data scope</div><div class="st"><span class="v">All data</span><span data-pi="piChevron"></span></div><div class="hlp">Limit the widget to specific workflows, or keep all data</div></div>
+          <div class="fld"><div class="lbl">Style</div><div class="st"><span class="v">White card</span><span data-pi="piChevron"></span></div></div>
+        </div>
+        </div>
+      </div></div>
+      <div class="dd" id="dds"></div><div class="dd" id="ddb"></div>
+    </div>
+  </div>
+</div>
+<script src="fa-icons.js"></script>
+<script src="app.js"></script>
+<script src="clip.js"></script>
+<script src="chapter.js"></script>
+<script>
+  CHAPTER({ n: 5, total: 6, module: "Pages", footerLeft: "Feature Drop · Week 50",
+    title: "Split a metric chart<br><em>by another metric.</em>",
+    line: "A chart of a tracked metric can be split by another tracked metric from the same run, such as fields filled correctly per customer: one line per value over time, or one bar per value. Runs without a value show as No value." });
+  const D = 12.0;
+  window.HOLDS = [[5.8, 0.9], [10.3, 0.9], [11.8, 1.2]];
+  const { $, $$, p, out, io } = C;
+  const PAGES = [["Overview", "piBoard"], ["Requests", "piInbox", 3], ["Order desk", "piFile"], ["Order quality", "piFile"]];
+  $("#sb").outerHTML = APP.sidebar("Order quality", "Order intake", { pages: PAGES });
+  $("#tb").outerHTML = APP.topbar(["Order intake", "Order quality"]);
+  $("#hd").outerHTML = APP.header(["Order quality"]);
+  $$("[data-pi]").forEach((el) => (el.innerHTML = pi(el.dataset.pi)));
+  $("#chip").innerHTML = `<span class="o">${pi("piPencil")}Editing</span><span class="b">${pi("piX")}</span><span class="b pri">${pi("piCheck")}</span>`;
+  // lucide-style glyphs for the visualisation cards (visualisations.ts icons).
+  const IC = {
+    line: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/>',
+    area: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 11.2 11 7l4 4 4-4v9H7z"/>',
+    bar: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+    hbar: '<path d="M15 12H3"/><path d="M17 18H3"/><path d="M21 6H3"/>',
+    stacked: '<path d="M11 13H7"/><path d="M19 9h-4"/><path d="M3 3v16a2 2 0 0 0 2 2h16"/><rect x="15" y="5" width="4" height="12" rx="1"/><rect x="7" y="8" width="4" height="9" rx="1"/>',
+    pie: '<path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>',
+    scatter: '<circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="18.5" cy="5.5" r=".5" fill="currentColor"/><circle cx="11.5" cy="11.5" r=".5" fill="currentColor"/><circle cx="7.5" cy="16.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="14.5" r=".5" fill="currentColor"/><path d="M3 3v16a2 2 0 0 0 2 2h16"/>',
+  };
+  const ico = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+  const VTIME = [["line", "Line chart", "Show how one value rises and falls over time."], ["area", "Area chart", "Show totals building up and shifting over time."],
+    ["bar", "Bar chart", "Compare values side by side across categories."], ["scatter", "Scatter", "Plot every value as a point to spot the outliers."]];
+  const VCAT = [["bar", "Bar chart", "Compare values side by side across categories."], ["hbar", "Horizontal bar", "Compare values with bars that run left to right."],
+    ["stacked", "Stacked bar", "Show what each bar is made of, in coloured segments."], ["pie", "Pie chart", "Show how one whole splits into its separate parts."]];
+  const vgrid = (list, on) => list.map(([k, n, d]) => `<div class="vc${k === on ? " on" : ""}"><b>${ico(k)}${n}</b><span>${d}</span></div>`).join("");
+  // The Select menus (popper, under their trigger).
+  const OTHER = ["Customer", "Handling time", "Lines per order", "Order value"];
+  const CK = `<span class="ck">${pi("piCheck")}</span>`;
+  $("#dds").innerHTML = ["None", ...OTHER].map((o, i) => `<div class="it" data-o="${o}">${o}${i === 0 ? CK : ""}</div>`).join("");
+  $("#ddb").innerHTML = ["None", "Created At", "Value", "Workflow", ...OTHER].map((o) => `<div class="it" data-o="${o}">${o === "Created At" ? pi("piCalendar") : ""}${o}${o === "Created At" ? CK : ""}</div>`).join("");
+
+  // Data: fields filled correctly (average, %) per week, overall and per customer; runs with no customer are "No value".
+  const WEEKS = ["19 Oct", "26 Oct", "2 Nov", "9 Nov", "16 Nov", "23 Nov", "30 Nov", "7 Dec"];
+  const COL = ["hsl(200 35% 42%)", "hsl(170 35% 35%)", "hsl(35 50% 40%)", "hsl(280 30% 42%)", "hsl(350 40% 42%)", "hsl(85 30% 38%)"];
+  const SER = [["Van Dijk Metaal", [92, 93, 95, 94, 96, 97, 96, 98]], ["Kuipers Hout", [86, 88, 87, 90, 91, 90, 93, 94]],
+    ["Smit Elektro", [64, 67, 71, 70, 74, 77, 79, 81]], ["Bakker Installatietechniek", [80, 83, 82, 85, 87, 86, 89, 90]], ["No value", [55, 58, 54, 61, 59, 63, 62, 66]]];
+  const ALL = WEEKS.map((_, i) => Math.round((SER[0][1][i] * 34 + SER[1][1][i] * 28 + SER[2][1][i] * 22 + SER[3][1][i] * 18 + SER[4][1][i] * 6) / 108));
+  const BARS = SER.map(([n, v]) => [n, Math.round(v.reduce((a, b) => a + b) / v.length)]);
+  // The plot: y ticks on the left, horizontal grid lines, week ticks below.
+  function plot(svg, { lines = [], bars = null, max = 100, unit = "%", ticks = 4, draw = 1, grow = 1 }) {
+    const W = svg.getBoundingClientRect().width / ($("#app").getBoundingClientRect().width / 1280), H = 220, L = 40, T = 8, B = 24, PW = W - L - 4, PH = H - T - B;
+    const y = (v) => T + PH * (1 - v / max);
+    let s = "";
+    for (let i = 0; i <= ticks; i++) { const v = (max / ticks) * i; s += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="hsl(var(--border))"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}${unit}</text>`; }
+    if (bars) {
+      const bw = PW / bars.length, w = Math.min(32, bw * 0.6);
+      bars.forEach(([n, v], i) => { const cx = L + bw * (i + 0.5), h = (y(0) - y(v)) * out(p(grow, i * 0.08, 0.6 + i * 0.08)), x = cx - w / 2, top = y(0) - h, r = Math.min(4, h);
+        s += `<path d="M${x} ${y(0)}V${top + r}Q${x} ${top} ${x + r} ${top}H${x + w - r}Q${x + w} ${top} ${x + w} ${top + r}V${y(0)}Z" fill="${COL[0]}"/>`;
+        const lab = n.length > 12 ? n.slice(0, 11) + "…" : n;
+        s += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${lab}</text>`; });
+    } else {
+      const x = (i) => L + 12 + ((PW - 24) * i) / (WEEKS.length - 1);
+      WEEKS.forEach((w, i) => { if (i % 1 === 0) s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${w}</text>`; });
+      lines.forEach(([vals, col], k) => {
+        const pts = vals.map((v, i) => [x(i), y(v)]);
+        let d = `M${pts[0][0]} ${pts[0][1]}`;
+        for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)], t = 0.18;
+          d += `C${p1[0] + (p2[0] - p0[0]) * t} ${p1[1] + (p2[1] - p0[1]) * t} ${p2[0] - (p3[0] - p1[0]) * t} ${p2[1] - (p3[1] - p1[1]) * t} ${p2[0]} ${p2[1]}`; }
+        const len = 1200, q = draw;
+        s += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${len}" stroke-dashoffset="${len * (1 - q)}"/>`;
+        const [lx, ly] = pts[pts.length - 1];
+        s += `<circle cx="${lx}" cy="${ly}" r="3.5" fill="${col}" stroke="hsl(var(--card))" stroke-width="1.5" opacity="${q >= 0.98 ? 1 : 0}"/>`;
+      });
+    }
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = s;
+  }
+  const legend = (show) => ($("#lg").innerHTML = show ? SER.map(([n], i) => `<span><svg viewBox="0 0 12 10"><line x1="1" y1="5" x2="11" y2="5" stroke="${COL[i]}" stroke-width="4" stroke-linecap="round"/></svg>${n}</span>`).join("") : "");
+
+  // Panel states. k 0: over time, unsplit. 1: split by Customer. 2: grouped by Customer.
+  const L = (k) => {
+    $("#byv").innerHTML = k === 2 ? "Customer" : `${pi("piCalendar")}Created At`;
+    $("#wk").style.display = $("#split").style.display = k === 2 ? "none" : "";
+    $("#spv").textContent = k === 1 ? "Customer" : "None"; $("#spt").classList.toggle("ph", k === 0);
+    $("#vg").innerHTML = k === 2 ? vgrid(VCAT, "bar") : vgrid(VTIME, "line");
+    $("#ptitle").textContent = k === 2 ? "Bar chart" : "Line chart";
+  };
+  const app = $("#app");
+  const at = (el, fx = 0.5, fy = 0.5) => { const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(), s = a.width / 1280;
+    return [(r.left - a.left + r.width * fx) / s, (r.top - a.top + r.height * fy) / s]; };
+  const VW = C.STAGE_W, VH = C.STAGE_H, FIT = Math.min(VW / 1280, VH / C.APP_H) * 0.98;
+  L(0);
+  // A Select opens 4px under its trigger, or over it when there's no room below in the window (Radix collision).
+  const place = (dd, trig, minW = 128) => { dd.style.display = "block"; const a = at(trig, 0, 0), b = at(trig, 1, 1), h = dd.getBoundingClientRect().height / (app.getBoundingClientRect().width / 1280);
+    dd.style.left = a[0] + "px"; dd.style.minWidth = Math.max(minW, b[0] - a[0]) + "px"; dd.style.top = (b[1] + 4 + h <= C.APP_H - 8 ? b[1] + 4 : a[1] - 4 - h) + "px"; dd.style.display = "none"; };
+  place($("#dds"), $("#spt")); L(1); place($("#ddb"), $("#byt")); L(0);
+  const P = { spt: at($("#spt"), 0.3) }; $("#dds").style.display = "block"; P.spc = at($('#dds [data-o="Customer"]'), 0.25); $("#dds").style.display = "none";
+  L(1); P.byt = at($("#byt"), 0.6); $("#ddb").style.display = "block"; P.byc = at($('#ddb [data-o="Customer"]'), 0.3); $("#ddb").style.display = "none"; L(0);
+
+  const fit = (x0, y0, x1, y1) => { const s = Math.min(VW / (x1 - x0), VH / (y1 - y0)); return [(x0 + x1) / 2, (y0 + y1) / 2 + (VH / s - (y1 - y0)) / 2, s]; };
+  // The one zoom: the chart's card with its ring and a margin, top-aligned, while the lines land and are read.
+  const w0 = at($("#wc"), 0, 0), w1 = at($("#wc"), 1, 1);
+  const ZOOM = fit(w0[0] - 36, w0[1] - 36, w1[0] + 36, w1[1] + 36);
+  const FULL = [640, C.APP_H / 2, FIT];
+  const cam = C.camera(app, VW, VH, [[0, ...FULL], [4.7, ...FULL], [5.3, ...ZOOM], [6.75, ...ZOOM], [7.3, ...FULL], [D, ...FULL]]);
+  const F = (t, [x, y]) => { const m = cam(t).map(x, y); return [C.STAGE_X + m[0], C.STAGE_Y + m[1]]; };
+  const OFF = (fx) => [C.W * fx, C.H + 40];
+  const cur = C.cursor([[2.8, ...OFF(0.7)], [3.4, ...F(3.4, P.spt)], [3.6, ...F(3.6, P.spt), true], [4.05, ...F(4.05, P.spc)], [4.3, ...F(4.3, P.spc), true], [4.9, ...OFF(0.78)],
+    [7.4, ...OFF(0.72)], [8.0, ...F(8.0, P.byt)], [8.2, ...F(8.2, P.byt), true], [8.7, ...F(8.7, P.byc)], [8.95, ...F(8.95, P.byc), true], [9.6, ...OFF(0.8)]]);
+  const cap = C.captions([
+    [1.9, 6.9, "Pick a metric under Split by.<br><em>One line per customer.</em>"],
+    [7.2, 99, "Group by it instead.<br><em>One bar per customer.</em>"],
+  ]);
+  cam(0);
+  C.run(D, (t) => {
+    cap(t); cam(t); cur(t);
+    const k = t < 4.32 ? 0 : t < 8.97 ? 1 : 2; L(k);
+    $("#dds").style.display = t >= 3.62 && t < 4.32 ? "block" : "none"; $("#dds").style.opacity = out(p(t, 3.62, 3.75));
+    $("#ddb").style.display = t >= 8.22 && t < 8.97 ? "block" : "none"; $("#ddb").style.opacity = out(p(t, 8.22, 8.35));
+    $('#dds [data-o="Customer"]').classList.toggle("hov", t >= 4.0);
+    $('#ddb [data-o="Customer"]').classList.toggle("hov", t >= 8.65);
+    $("#spt").classList.toggle("hov", t >= 3.35 && t < 3.62); $("#byt").classList.toggle("hov", t >= 7.95 && t < 8.22);
+    // The chart redraws once the change has saved (600 ms autosave).
+    if (t < 4.9) { legend(false); plot($("#ch"), { lines: [[ALL, COL[0]]] }); }
+    else if (t < 9.55) { legend(true); $("#lg").style.opacity = out(p(t, 4.9, 5.2)); plot($("#ch"), { lines: SER.map(([, v], i) => [v, COL[i]]), draw: io(p(t, 4.9, 5.7)) }); }
+    else { legend(false); plot($("#ch"), { bars: BARS, grow: p(t, 9.55, 10.3) }); }
+  });
+</script>
+</body></html>
