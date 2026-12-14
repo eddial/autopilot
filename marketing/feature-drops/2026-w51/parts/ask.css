@@ -1,0 +1,32 @@
+/* The Agent's question card (#12864; ask-user-questions-widget.tsx, ask-user-widget.tsx, completed-choice-card.tsx at
+   75dcbda), docked in the chat footer above the composer, and the answered card. See ch5-recommend.html. */
+.aq { padding: 0 0 6px; }
+.aq .hd { display: flex; align-items: center; justify-content: space-between; padding: 6px; }
+.aq .chips { display: flex; gap: 4px; }
+.aq .chip { height: 24px; min-width: 24px; padding: 0 6px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 500; color: hsl(var(--muted-foreground)); }
+.aq .chip.on { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
+.aq .chip svg.pi { width: 12px; height: 12px; }
+.aq .hr { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); }
+.aq .ur { height: 24px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid hsl(var(--input)); border-radius: 6px; background: hsl(var(--card)); color: hsl(var(--foreground)); font-size: 12px; font-weight: 500; }
+.aq .ur.hov { background: hsl(var(--foreground)); color: hsl(var(--background)); border-color: hsl(var(--foreground)); }
+.aq .x { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; color: hsl(var(--muted-foreground)); }
+.aq .x svg.pi { width: 12px; height: 12px; }
+.aq .q { padding: 6px; font-size: 16px; line-height: 22px; font-weight: 700; }
+.aq .hint { margin: 0 6px 4px; font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); }
+.aq .opts { display: flex; flex-direction: column; gap: 2px; padding-top: 4px; }
+.aq .opt { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 10px; font-size: 14px; line-height: 20px; }
+.aq .opt.hov, .aq .opt.sel { background: hsl(var(--muted)); }
+.aq .opt .ltr { width: 24px; height: 24px; border-radius: 10px; flex: none; display: grid; place-items: center; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); font-size: 12px; font-weight: 500; }
+.aq .opt.hov .ltr, .aq .opt.sel .ltr { background: hsl(var(--accent)); color: hsl(var(--foreground)); }
+.aq .opt .ltr svg { width: 12px; height: 12px; }
+.aq .opt .ol.oth { line-height: 20px; align-self: center; }
+.aq .opt .ol { flex: 1; min-width: 0; }
+.aq .opt .ol.oth { color: hsl(var(--muted-foreground)); }
+.aq .rec { flex: none; padding: 1px 8px; border-radius: 4px; border: 1px solid hsl(var(--highlight) / .3); background: hsl(var(--highlight) / .1); color: hsl(var(--highlight)); font-size: 12px; line-height: 16px; font-weight: 500; }
+.aq .skip { flex: none; height: 28px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid hsl(var(--input)); border-radius: 10px; font-size: 14px; font-weight: 500; }
+.wst { display: flex; align-items: center; gap: 8px; padding: 0 0 8px; font-size: 14px; line-height: 20px; color: hsl(var(--muted-foreground)); }
+.wst .mk { width: 20px; height: 20px; color: hsl(var(--highlight)); }
+.wst .mk svg { width: 20px; height: 20px; }
+.ccard { align-self: flex-end; margin-right: 28px; border: 1px solid hsl(var(--border)); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; max-width: 80%; }
+.ccard .qq { font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); }
+.ccard .aa { font-size: 14px; line-height: 20px; font-weight: 500; }

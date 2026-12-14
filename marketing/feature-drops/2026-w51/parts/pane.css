@@ -1,0 +1,37 @@
+/* Three panes (75dcbda: #12828, #12841, #12882; agent-sidebar.tsx, agent-sidebar-session.tsx, ui/panel.tsx,
+   ui/pane-resize-handle.tsx, context-bar.tsx). The navigation, the agent pane and the page pane.
+   · Beside a page: the agent pane is min(1200, max(360, 40% of the room beside the navigation)), resizable; the aside
+     is a hard 50/50 nav-surface | card backdrop, the panel "agent-tray" is agent-surface with a 1px right border and
+     a 12px radius on its right. The resize handle shows only on hover (a 2px highlight line).
+   · Chat-only ("agent-tray-full"): the full room, agent-surface, no border or radius; the conversation and composer
+     centred at 768px max with 32px sides.
+   · The pane's header (TopBar "header-chat", 52px, pl 10 pr 12, gap 8): the title switcher (crumb-current 14/400 ink,
+     px 6, piChevron), ⋯ "Chat options" (quiet 32). Right, 4px apart: the Details buttons (quiet 32, 2px apart:
+     Progress piListCheck, Context piFiles), Incognito (piGhost) before the first message, Float over the page
+     (piPictureInPicture) and Close agent (piX) beside a page; Show page (piSidebar) in chat-only.
+   · The page pane takes the rest: its bar (52px, bg-card) without Ask while the pane is open, Close page (piX) on the
+     right. */
+.app { display: flex; }
+.tray { width: var(--tray-w, 411px); flex: none; display: flex; background: linear-gradient(to right, hsl(var(--nav-surface)) 50%, hsl(var(--card)) 50%); position: relative; }
+.tp { flex: 1; min-width: 0; display: flex; flex-direction: column; background: hsl(var(--agent-surface)); border-right: 1px solid hsl(var(--border)); border-radius: 0 12px 12px 0; overflow: hidden; position: relative; }
+.tray.full { background: hsl(var(--agent-surface)); }
+.tray.full .tp { border-right-color: transparent; border-radius: 0; }
+.th { height: 52px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 10px; }
+.th .ttl { display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 10px; font-size: 14px; line-height: 20px; font-weight: 400; white-space: nowrap; min-width: 0; }
+.th .ttl svg.pi { width: 10px; height: 10px; color: hsl(var(--muted-foreground)); }
+.th .opt { margin-left: -8px; }
+.th .r { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.th .r .dets { display: flex; gap: 2px; }
+.tp .convo { width: 100%; padding: 24px 32px 16px; }
+.tp .foot { width: 100%; padding: 0 32px 8px; }
+.tray.full .tp .convo, .tray.full .tp .foot { width: 768px; max-width: 100%; margin: 0 auto; }
+.am .ac { padding-right: 0; }
+.ub { font-size: 15px; }
+.stp .si { width: 16px; height: 16px; display: grid; place-items: center; flex: none; }
+.stp .si svg { width: 12px; height: 12px; }
+.stp span.l { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rsz { position: absolute; top: 0; bottom: 0; right: 0; width: 2px; background: hsl(var(--highlight)); opacity: 0; z-index: 5; }
+.panel { flex: 1; min-width: 0; display: flex; flex-direction: column; background: hsl(var(--card)); position: relative; }
+#pg { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+.pbody .grid { padding: 0 0 20px; }
+.lt td.n, .lt th.n { text-align: right; font-variant-numeric: tabular-nums; }

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Ask the Agent to tidy up a workspace</title>
+<link rel="stylesheet" href="clip.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="chapter.css">
+<link rel="stylesheet" href="parts/agent-page.css">
+<link rel="stylesheet" href="parts/details.css">
+<link rel="stylesheet" href="parts/page.css">
+<link rel="stylesheet" href="parts/pane.css">
+<link rel="stylesheet" href="parts/ask.css">
+<style>
+  /* #12849 workspace-upgrade (with #12801, #12854), a built-in skill at 75dcbda (builtin-skills/workspace-upgrade/
+     SKILL.md), offered in a workspace chat that can reach the page and pin tools (canUpgradeWorkspace). Asked to
+     upgrade, review, tidy or clean up a workspace, the Agent says what the workspace is for, proposes its changes in one
+     message through ask_user (the cruft first: open on the Agent and drop the Agent pin; one Overview from the old
+     "Admin Overview" and "<Role> Overview" pages; pins to test pages; then a few upgrades such as sections), waits for a
+     yes, then makes them one at a time and says in a line what changed after each. It never deletes a workflow,
+     table, record or skill; a page goes only once its content is carried over and checked. It asks the person to
+     open the workspace and check it.
+     The single-question card (ask-user-widget.tsx, footer layout): the 16px bold question with the X, the hint, the
+     option rows (a "↵" on the hovered one), and "Something else" with Skip. */
+  .tp .convo { gap: 18px; }
+  .am .ac ol { margin: 4px 0 8px; padding-left: 22px; }
+  .am .ac ol li { margin: 2px 0; }
+  .am .ac .ln { margin: 0 0 4px; }
+  .aq .q { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .aq .ent { flex: none; font-size: 12px; color: hsl(var(--muted-foreground)); padding: 0 4px; }
+  .nav .ib svg.lg { width: 12px; height: 12px; fill: hsl(var(--foreground)); }
+  .sb .fold { overflow: hidden; }
+  .why { display: inline-block; padding: 1px 8px; border-radius: 999px; background: hsl(var(--muted)); font-size: 12px; line-height: 18px; }
+</style></head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="app" id="app">
+      <div id="sb"></div>
+      <div class="tray"><div class="tp" id="tp">
+        <div class="th"><span class="ttl"><span id="ttlt">New chat</span><span data-fa="piChevron"></span></span><span class="ib32 opt" data-fa="piEllipsis"></span>
+          <span class="r"><span class="dets" id="dets"><span class="ib32" data-fa="piListCheck"></span><span class="ib32" data-fa="piFiles"></span></span><span class="ib32" id="ghost" data-fa="piGhost"></span><span class="ib32" data-fa="piPictureInPicture"></span><span class="ib32" data-fa="piX"></span></span></div>
+        <div class="convo" id="convo">
+          <div class="um" id="um"><span class="uav">TG</span><div class="uc"><div class="ub" id="ub"></div></div></div>
+          <div class="am" id="am"><span class="aav" id="aav"></span><div class="ac">
+            <div class="sth"><span class="mk" id="mk"></span><span class="lbl shim" id="lbl">Working</span><span class="chev" data-lu="chevronRight"></span></div>
+            <div id="prop"><p id="p0"></p><ol id="pl"></ol></div>
+          </div></div>
+          <div class="ccard" id="cc"><div><div class="qq">Make these four changes?</div><div class="aa">Yes, all four</div></div></div>
+          <div class="am" id="am2"><span class="aav" id="aav2"></span><div class="ac">
+            <div class="sth"><span class="mk" id="mk2"></span><span class="lbl shim" id="lbl2">Working</span><span class="chev" data-lu="chevronRight"></span></div>
+            <div id="done"></div>
+          </div></div>
+        </div>
+        <div class="foot">
+          <div id="dock">
+            <div class="wst"><span class="mk" id="wmk"></span>Waiting for you</div>
+            <div class="aq">
+              <div class="q"><span>Make these four changes?</span><span class="x" data-fa="piX"></span></div>
+              <div class="hint">I'll make them one at a time and say what changed after each.</div>
+              <div class="opts">
+                <div class="opt" id="yes"><span class="ltr">A</span><span class="ol">Yes, all four</span><span class="rec">Recommended</span><span class="ent" id="ent">↵</span></div>
+                <div class="opt"><span class="ltr">B</span><span class="ol">Only 1 to 3</span></div>
+                <div class="opt"><span class="ltr">C</span><span class="ol">Not now</span></div>
+                <div class="opt"><span class="ltr" data-fa="piPencil"></span><span class="ol oth">Something else</span><span class="skip">Skip</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="cmp" id="cmp"><span class="cb32" data-lu="plus"></span><div class="tx" id="tx"></div><span class="cb32" id="cb"></span></div>
+          <div class="under"><span class="l"><span data-fa="faFolder"></span>Order intake</span><span class="r"><b>Sonnet 5.5</b> Medium <span data-lu="chevronDown"></span></span></div>
+        </div>
+      </div></div>
+      <main class="panel" id="panel">
+        <div id="tb"></div>
+        <div id="pg"></div>
+      </main>
+    </div>
+  </div>
+</div>
+<script src="fa-icons.js"></script>
+<script src="app.js"></script>
+<script src="clip.js"></script>
+<script src="chapter.js"></script>
+<script>
+  CHAPTER({ n: 3, total: 5, module: "Agent", footerLeft: "Feature Drop · Week 51",
+    title: "Ask the Agent<br><em>to tidy up a workspace.</em>",
+    line: "Ask the Agent to tidy up a workspace. It says what the workspace is for, proposes the changes in one message, and after your yes makes them one at a time: one Overview, no stray pins, clear sections." });
+  const D = 15.2;
+  window.HOLDS = [[6.6, 1.0], [15.0, 1.3]];
+  const { $, $$, p, out, type } = C;
+
+  // Order intake as it grew: an Agent pin, three Overview pages, a test copy. After: one Overview, Daily work.
+  const BEFORE = [["Agent", "agent"], ["Overview", "piBoard"], ["Admin Overview", "piBoard"], ["Operator Overview", "piBoard"], ["Requests", "piInbox", 3], ["Order desk", "piFile"], ["Test orders (copy)", "piFile"]];
+  const AUTO = { name: "Automation", open: true, pages: [["Workflows", "piWorkflow"], ["Tables", "piTable"]] };
+  const SB0 = APP.sidebar("Overview", "Order intake", { workspaces: ["Order intake", "Finance", "Purchasing"], pages: BEFORE, sections: [AUTO], rows: [["Tidy up Order intake", { running: true }], ["Kuipers Hout delivery date", {}], ["Weekly order report", { pin: true }], ["Smit Elektro order", {}]] });
+  const SB1 = APP.sidebar("Overview", "Order intake", { workspaces: ["Order intake", "Finance", "Purchasing"], pages: [["Overview", "piBoard"]],
+    sections: [{ name: "Daily work", open: true, pages: [["Requests", "piInbox", 3], ["Order desk", "piFile"]] }, AUTO], rows: [["Tidy up Order intake", {}], ["Kuipers Hout delivery date", {}], ["Weekly order report", { pin: true }], ["Smit Elektro order", {}]] });
+  $("#tb").outerHTML = APP.topbar(["Order intake", { label: "Overview", icon: "piBoard" }], { ask: false, actions: APP.pageActions(), close: true }).replace('id="tbar"', 'id="tb"');
+  const stat = (v, l, c) => `<div class="wcard stat"><div class="sv">${v}</div><div class="sl">${l}</div><div class="sc">${c}</div></div>`;
+  const OLD = [["SO-24817", "Kuipers Hout", "4 days"], ["SO-24822", "Van Dijk Metaal", "3 days"], ["SO-24830", "Smit Elektro", "3 days"], ["SO-24841", "Brouwer Verpakking", "2 days"], ["SO-24846", "De Vries Bouw", "1 day"]];
+  $("#pg").innerHTML = APP.header(["Overview"]) + `<div class="pbody"><div class="grid g2">${stat("153", "Orders this week", "<b class=\"up\">+3%</b> vs previous period")}${stat("21", "Orders waiting on a PO", "<b class=\"dn\">−2</b> vs previous period")}</div>
+    <div class="grid" style="padding-bottom:0"><div class="wcard"><div class="fc"><div><b>Oldest orders waiting</b><small>Data from today at 07:03</small></div></div><table class="lt"><thead><tr><th>Order</th><th>Customer</th><th class="n">Waiting</th></tr></thead><tbody>${OLD.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td class="n">${c}</td></tr>`).join("")}</tbody></table></div></div></div>`;
+  $$("[data-fa]").forEach((el) => (el.innerHTML = fa(el.dataset.fa)));
+  $$("[data-lu]").forEach((el) => (el.innerHTML = lu(el.dataset.lu)));
+  $("#aav").innerHTML = $("#aav2").innerHTML = APP.logo();
+  $("#mk").innerHTML = APP.loader(20); $("#mk2").innerHTML = APP.loader(20); $("#wmk").innerHTML = APP.loader(20);
+
+  const Q = "Tidy up this workspace.";
+  const P0 = "Order intake takes orders in from email, checks them against Exact Online and asks Tom de Groot when a price is off. I'd make four changes:";
+  const PL = ["Open on the Agent, and remove the Agent pin.", "Merge Overview, Admin Overview and Operator Overview into one Overview.", "Unpin Test orders (copy). Nothing has opened it since October.", "Put Requests and Order desk in a Daily work section."];
+  $("#pl").innerHTML = PL.map((l) => `<li>${l}</li>`).join("");
+  const DONE = ["Order intake opens on the Agent now, and the Agent pin is gone.", "One Overview, pinned first. The two old pages are deleted.", "Test orders (copy) is unpinned.", "Requests and Order desk are in Daily work. Open the workspace and check it looks right."];
+  $("#done").innerHTML = DONE.map((l, i) => `<p class="ln" id="d${i}"></p>`).join("");
+
+  const app = $("#app");
+  const at = (el, fx = 0.5, fy = 0.5) => { const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(), s = a.width / 1280;
+    return [(r.left - a.left + r.width * fx) / s, (r.top - a.top + r.height * fy) / s]; };
+  const sc = () => app.getBoundingClientRect().width / 1280;
+  // Phases. 0: typing the request. 1: proposal and the question. 2: answered, the Agent working through the changes.
+  let phase = -1, sbk = -1;
+  const SBL = (k) => { if (k === sbk) return; sbk = k; $("#sb").outerHTML = (k ? SB1 : SB0).replace('<aside class="sb"', '<aside class="sb" id="sb"');
+    const ag = $('#sb [data-pin="Agent"] .ib'); if (ag) ag.innerHTML = APP.logo().replace("<svg", '<svg class="lg"'); };
+  const L = (k) => {
+    if (k === phase) return; phase = k;
+    $("#um").style.display = k >= 1 ? "" : "none"; $("#am").style.display = k >= 1 ? "" : "none";
+    $("#dock").style.display = k === 1 ? "" : "none";
+    $("#cc").style.display = $("#am2").style.display = k === 2 ? "" : "none";
+    $("#ghost").style.display = k === 0 ? "" : "none"; $("#dets").style.display = k === 0 ? "none" : "";
+  };
+  SBL(0);
+  // Row heights in the sidebar, for the rows that go.
+  const GONE = ["Agent", "Admin Overview", "Operator Overview", "Test orders (copy)"];
+  const RH = {}; GONE.forEach((n) => (RH[n] = $(`#sb [data-pin="${n}"]`).getBoundingClientRect().height / sc()));
+  L(0); $("#tx").innerHTML = '<span class="plh">Ask Lleverage</span>'; const P = { tx: at($("#tx"), 0.3) };
+  $("#tx").textContent = Q; $("#cb").innerHTML = lu("arrowUp"); $("#cb").className = "cb32 pri"; P.send = at($("#cb")); $("#tx").textContent = "";
+  L(1); $("#ub").textContent = Q; $("#p0").textContent = P0; P.yes = at($("#yes"), 0.3);
+  L(0);
+  const VW = C.STAGE_W, VH = C.STAGE_H, FIT = Math.min(VW / 1280, VH / C.APP_H) * 0.98;
+  const FULL = [640, C.APP_H / 2, FIT];
+  // No zoom: the proposal in the chat and the sidebar it changes are both the point.
+  const cam = C.camera(app, VW, VH, [[0, ...FULL], [D, ...FULL]]);
+  const F = (t, [x, y]) => { const m = cam(t).map(x, y); return [C.STAGE_X + m[0], C.STAGE_Y + m[1]]; };
+  const OFF = (fx) => [C.W * fx, C.H + 40];
+  const TS = 3.6, TY = 8.2;   // Send; Yes
+  const STEPS = [9.4, 10.5, 11.5, 12.5];   // each change lands in the sidebar as its line is written
+  const cur = C.cursor([[2.0, ...OFF(0.35)], [2.45, ...F(2.45, P.tx)], [2.6, ...F(2.6, P.tx), true], [2.95, ...OFF(0.4)], [3.05, ...OFF(0.42)], [3.4, ...F(3.4, P.send)], [TS, ...F(TS, P.send), true], [3.95, ...OFF(0.45)],
+    [7.3, ...OFF(0.4)], [7.95, ...F(7.95, P.yes)], [TY, ...F(TY, P.yes), true], [8.5, ...F(8.5, P.yes)], [9.0, ...OFF(0.45)]]);
+  const cap = C.captions([
+    [1.9, 7.0, "Ask the Agent to tidy up.<br><em>It proposes the changes first.</em>"],
+    [7.3, 99, "Say yes.<br><em>It makes them one at a time.</em>"],
+  ]);
+  C.typing(2.7, 3.3);
+  cam(0);
+  C.run(D, (t) => {
+    cap(t); cam(t); cur(t);
+    const k = t < TS + 0.05 ? 0 : t < TY + 0.1 ? 1 : 2; L(k);
+    if (k === 0) { if (t < 2.7) $("#tx").innerHTML = '<span class="plh">Ask Lleverage</span>'; else type($("#tx"), Q, t, 2.7, 3.3, null); }
+    else $("#tx").innerHTML = '<span class="plh">Reply to Lleverage…</span>';
+    const hasText = k === 0 && t >= 2.75, working = (k === 1 && t < 6.4) || (k === 2 && t < 13.0);
+    $("#cb").innerHTML = hasText ? lu("arrowUp") : working ? lu("loader2", "", `transform:rotate(${(t * 360) % 360}deg)`) : fa("faPhoneFlip");
+    $("#cb").className = hasText ? "cb32 pri" + (t >= 3.55 && t < 3.7 ? " press" : "") : working ? "cb32 sec" : "cb32";
+    $("#ttlt").textContent = t >= 4.3 ? "Tidy up Order intake" : "New chat";
+    // The proposal: read, then written (silently), then the question docks.
+    const pdone = t >= 5.4;
+    APP.drive($("#mk"), "working", t); $("#mk").style.display = pdone ? "none" : "";
+    $("#lbl").textContent = pdone ? "Worked for 31s" : "Working"; $("#lbl").classList.toggle("shim", !pdone);
+    $("#lbl").style.backgroundPosition = `${200 - ((t / 2) % 1) * 200}% 0`;
+    type($("#p0"), P0, t, 4.6, 5.1, null);
+    $$("#pl li").forEach((li, i) => (li.style.opacity = out(p(t, 5.1 + i * 0.12, 5.35 + i * 0.12))));
+    if (k === 1) { $("#dock").style.opacity = out(p(t, 6.2, 6.45)); APP.drive($("#wmk"), "agent", t);
+      $("#yes").classList.toggle("hov", t >= 7.9); $("#yes").classList.toggle("sel", t >= TY); $("#ent").style.visibility = t >= 7.9 ? "" : "hidden"; }
+    // The changes, one at a time: each line written as its rows leave the sidebar; the last lands the new section.
+    SBL(t >= STEPS[3] ? 1 : 0);
+    if (k === 2) {
+      $("#cc").style.opacity = out(p(t, TY + 0.1, TY + 0.4));
+      const fin = t >= 13.0;
+      APP.drive($("#mk2"), "working", t); $("#mk2").style.display = fin ? "none" : "";
+      $("#lbl2").textContent = fin ? "Worked for 48s" : "Working"; $("#lbl2").classList.toggle("shim", !fin);
+      $("#lbl2").style.backgroundPosition = `${200 - ((t / 2) % 1) * 200}% 0`;
+      DONE.forEach((l, i) => type($(`#d${i}`), l, t, STEPS[i] - 0.2, STEPS[i] + 0.35, null));
+    }
+    if (t < STEPS[3]) {
+      const go = { Agent: STEPS[0], "Admin Overview": STEPS[1], "Operator Overview": STEPS[1], "Test orders (copy)": STEPS[2] };
+      GONE.forEach((n) => { const r = $(`#sb [data-pin="${n}"]`); const q = C.io(p(t, go[n], go[n] + 0.3));
+        r.classList.add("fold"); r.style.height = RH[n] * (1 - q) + "px"; r.style.opacity = 1 - Math.min(1, q * 1.6);
+        r.style.marginBottom = -2 * q + "px"; r.style.paddingTop = r.style.paddingBottom = 4 * (1 - q) + "px";
+        r.style.borderWidth = 1 - q + "px"; r.style.display = q >= 1 ? "none" : ""; });
+    } else { const pc = $("#sb .ws.cur .ws-pages"); pc.style.opacity = 0.4 + 0.6 * out(p(t, STEPS[3], STEPS[3] + 0.3)); }
+  });
+</script>
+</body></html>

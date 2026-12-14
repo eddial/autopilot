@@ -1,0 +1,239 @@
+/* The Lleverage app UI, rebuilt from apps/app (globals.css, sidebar-nav, page-header, section-tabs, ui/*).
+   Real CSS pixel sizes; clips scale it with a camera. Light theme = the default light palette (Crisp). */
+.app {
+  /* Light palette after LLE-17353 (#9702, 4 Nov 2026): globals.css :root. */
+  --background: 60 11.1% 98.2%; --foreground: 210 33.3% 11.8%; --card: 0 0% 100%;
+  --primary: 210 33.3% 11.8%; --primary-foreground: 0 0% 100%;
+  --secondary: 60 18.2% 91.4%; --muted: 60 7.1% 94.5%; --muted-foreground: 60 1% 39.2%; --muted-foreground-subtle: 60 1.8% 56.1%;
+  --accent: 60 18.2% 91.4%; --border: 60 6% 83.7%; --input: 60 6% 83.7%;
+  --destructive: 0 55% 40%; --warning: 48 65% 42%; --success: 145 35% 35%; --info: 210 45% 45%;
+  --highlight: 23 89.4% 52%; --highlight-foreground: 0 0% 100%;
+  --chart-2: 170 35% 35%; --chart-3: 35 50% 40%; --chart-6: 85 30% 38%; --forest: 145 30% 32%;
+  position: absolute; left: 0; top: 0; width: var(--app-w, 1280px); height: var(--app-h, 800px); display: flex; overflow: hidden;
+  background: hsl(var(--muted)); color: hsl(var(--foreground));
+  font-family: "Public Sans", ui-sans-serif, system-ui, sans-serif; font-size: 13px; line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+}
+.app * { box-sizing: border-box; }
+.app svg.fa, .app svg.lu { display: block; flex: none; }
+.mono { font-family: "Roboto Mono", ui-monospace, monospace; }
+.mf { color: hsl(var(--muted-foreground)); }
+.xs { font-size: 12px; line-height: 16px; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* Week 50 navigation (3aa9377, LLE-20658 #12655): the frame and the sidebar are --nav-surface; the sidebar is 252px
+   with a 1px right border (sidebar-nav.tsx: border-r border-border bg-nav-surface), and inside it --muted and
+   --accent are the background colour (globals.css `[data-sidebar-aside] > nav`). The page is a white, square sheet.
+   Radii (tailwind-preset): lg 12, md 10, sm 8. Text: sm 14/20, xs 12/16, 2xs 11/16, 2xl 24/32 -0.02em. */
+.app { --nav-surface: 42 20% 95.5%; --agent-surface: 42 20% 98%; --muted-foreground-subtle: 60 1.8% 56.1%; --warning: 48 65% 42%;
+  --page-gutter: 64px; --top-bar-height: 52px; background: hsl(var(--nav-surface)); }
+.sb { --muted: var(--background); --accent: var(--background);
+  width: 252px; flex: none; display: flex; flex-direction: column; background: hsl(var(--nav-surface)); border-right: 1px solid hsl(var(--border)); position: relative; z-index: 2; overflow: hidden; }
+.sb svg.pi { width: 14px; height: 14px; }
+/* Quiet icon buttons (ui/button quiet: muted, accent on hover; icon-xs 24px, icon 32px; rounded-md). */
+.ib24, .ib32 { flex: none; display: grid; place-items: center; border-radius: 10px; color: hsl(var(--muted-foreground)); }
+.ib24 { width: 24px; height: 24px; } .ib24 svg.pi { width: 12px; height: 12px; } .ib24.i14 svg.pi { width: 14px; height: 14px; }
+.ib32 { width: 32px; height: 32px; } .ib32 svg.pi { width: 14px; height: 14px; }
+.ib24.hov, .ib32.hov { background: hsl(var(--accent)); color: hsl(var(--foreground)); }
+.ib24.held, #sb-compass.on { background: hsl(var(--muted)); color: hsl(var(--foreground)); } /* quiet-held */
+
+/* Top row (sidebar-top-row.tsx: flex items-center gap-1 px-2 pt-3). The organisation switcher (ui/switcher size org):
+   gap 8, px 4 py 3, rounded-md; avatar 20px, rounded 5px, initials 11px on --muted; name 15px semibold; chevron 10px. */
+.sb-top { display: flex; align-items: center; gap: 4px; padding: 12px 8px 0; flex: none; }
+.sb-org { min-width: 0; display: inline-flex; align-items: center; gap: 8px; padding: 3px 4px; border-radius: 10px; font-size: 14px; line-height: 20px; font-weight: 500; color: hsl(var(--foreground)); white-space: nowrap; }
+.sb-org .oav { width: 20px; height: 20px; flex: none; border-radius: 5px; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); font-style: normal; font-size: 11px; line-height: 16px; display: grid; place-items: center; }
+.sb-org .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 600; }
+.sb-org > svg.pi { width: 10px; height: 10px; color: hsl(var(--muted-foreground)); }
+.sb-org.hov { background: hsl(var(--accent)); }
+.sb-acts { margin-left: auto; display: flex; align-items: center; gap: 2px; flex: none; }
+
+/* The column (platform-nav-links.tsx): pages above, the agent list below; New Chat at the foot. */
+.sb-col { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.sb-pages { position: relative; flex: 0 1 auto; min-height: 0; overflow: hidden; }
+.sb-pc { display: flex; flex-direction: column; padding: 8px 8px 12px; }
+/* Section heading (ui/nav-section-label.tsx): min-h 24, px 8 (pr 6), 14 muted; size sm 12; tone default ink. */
+.nsl { position: relative; display: flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 6px 0 8px; font-size: 14px; line-height: 20px; color: hsl(var(--muted-foreground)); }
+.nsl.sm { font-size: 12px; line-height: 16px; }
+.sb-pc > .nsl.sm { margin: 8px 0 2px; } /* workspace-nav.tsx: flex-col gap-1 pb-0.5 pt-2 */
+.nsl.def { color: hsl(var(--foreground)); }
+.nsl .lb { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+.nsl .acts { margin-left: auto; display: flex; gap: 2px; }
+.nsl .chev svg.pi { width: 8px; height: 8px; }
+.nsec.open .nsl .chev { opacity: 0; } .nsec.open .nsl.hov .chev { opacity: 1; }
+.nsec { display: flex; flex-direction: column; gap: 1px; padding-top: 8px; }
+
+/* A nav row (ui/nav-item.tsx): rounded-lg, 1px clear border, pl 6 pr 4, py 3, gap 4: 28px; 14/20 regular ink. Icon box
+   16px in --muted-foreground-subtle (FA size sm: 12.25px); active fills border at 70% and inks the icon. A count is
+   Badge "count": 12px, tabular, muted. */
+.nav { position: relative; display: flex; align-items: center; gap: 4px; padding: 3px 4px 3px 6px; height: 28px; border: 1px solid transparent; border-radius: 12px; font-size: 14px; line-height: 20px; font-weight: 400; color: hsl(var(--foreground)); white-space: nowrap; }
+.nav .ib { position: relative; width: 16px; height: 16px; flex: none; display: grid; place-items: center; color: hsl(var(--muted-foreground-subtle)); }
+.nav .ib svg.pi { width: 12.25px; height: 12.25px; }
+.nav .ib svg.loader { width: 16px; height: 16px; color: hsl(var(--highlight)); }
+.nav span.t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.nav .cnt { flex: none; padding-left: 4px; font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
+.nav.on { background: hsl(var(--border)); }
+.nav.on .ib { color: hsl(var(--foreground)); }
+.nav.hov { background: hsl(var(--background)); }
+.nav.on.hov { background: hsl(var(--border)); }
+.ntree { display: flex; flex-direction: column; gap: 1px; }
+
+/* Workspaces (workspace-nav.tsx at 75dcbda, #12877 #12903 #12908). Each block pt 2. The disclosure (nav-item.tsx
+   disclosure slot): a 20px button, -mr-1 then 1px, 10px chevron in muted (ink on hover), no fill: right while folded,
+   down while open, left while focused (tooltip "Back"). The pill: pl 6 pr 4 py 4, ~30px. The mark (ui/workspace-mark.tsx):
+   a 16px circle, bg-border, the letter 11/600 muted. Hover lightens the pill (bg-background); its actions New page
+   (piPlus 12) and ••• (piEllipsis 10), 20px, rounded-sm, no fill. Open: the pages behind a guide (ui/nav-tree.tsx guide:
+   ml 8, 1px border-l sidebar-border, pl 8), 2px above, 6px below, rows 2px apart. Section labels: 12px regular muted,
+   min-h 24, px 8, 8px above. Focused: the heading and the other workspaces fold away (grid rows 200ms ease-soft); the
+   row stays on top with its actions showing. */
+.ws { display: flex; flex-direction: column; padding-top: 2px; }
+.ws .wsl { display: flex; align-items: center; }
+.wdis { width: 20px; height: 20px; flex: none; margin-right: -3px; display: grid; place-items: center; color: hsl(var(--muted-foreground)); position: relative; z-index: 1; }
+.wdis svg.pi { width: 10px !important; height: 10px !important; transform: rotate(-90deg); transition: none; }
+.ws.open > .wsl .wdis svg.pi { transform: none; }
+.ws.foc > .wsl .wdis svg.pi { transform: rotate(90deg); }
+.ws .wsrow { flex: 1; min-width: 0; height: 30px; padding: 4px 4px 4px 6px; }
+.wmark { width: 16px; height: 16px; border-radius: 999px; background: hsl(var(--border)); color: hsl(var(--muted-foreground)); font-style: normal; font-size: 11px; line-height: 16px; font-weight: 600; display: grid; place-items: center; }
+.sb .wacts { position: absolute; right: 4px; top: 0; bottom: 0; display: none; align-items: center; gap: 2px; padding: 2px; }
+.sb .wacts i { width: 20px; height: 20px; display: grid; place-items: center; color: hsl(var(--muted-foreground)); border-radius: 4px; }
+.sb .wacts i svg.pi { width: 12px; height: 12px; } .sb .wacts i.el svg.pi { width: 10px; height: 10px; }
+.ws.hov > .wsl .wsrow { background: hsl(var(--background)); }
+.sb .ws.hov > .wsl .wsrow .wacts, .sb .ws.foc > .wsl .wsrow .wacts { display: flex; }
+.ws.hov > .wsl .wsrow span.t, .ws.foc > .wsl .wsrow span.t { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent calc(100% - 44px)); }
+.ws.menu > .wsl .wsrow { background: hsl(var(--border)); }
+.ws-pages { display: flex; flex-direction: column; padding: 2px 0 6px; overflow: hidden; }
+.ws-pages > .ntree { margin-left: 8px; border-left: 1px solid hsl(var(--border)); padding-left: 8px; gap: 2px; }
+.ws-pages .nav { height: 30px; padding: 4px 4px 4px 6px; }
+.ws-pages .nsec { padding-top: 8px; gap: 2px; }
+.ws-pages .nsl.def { font-size: 12px; line-height: 16px; color: hsl(var(--muted-foreground)); padding: 0 8px; }
+.sb-pc > .nsl.wsh { padding-left: 4px; }
+.sb-pc .fold { overflow: hidden; }
+
+/* Tasks and chats (organisation-foot.tsx). The fold line (ui/nav-divider.tsx): a 12px band, -6px up, with a 1px line.
+   Tabs row px 8 pb 4, gap 6: a joined Toggle (ui/toggle.tsx, surface tinted): 1px input borders, rounded 10 on the
+   outer corners, 14px icon and a count, 32px tall, px 10; chosen bg-border ink; Completed icon-only 32px. Search:
+   quiet 32px. Rows: px 8, gap 2, a nav row with no icon and its mark on the right (StatusDot 8px; pin 12px subtle). */
+.sb-list { flex: 1 1 0; min-height: clamp(160px, calc(var(--app-h, 800px) - 380px), 400px); display: flex; flex-direction: column; overflow: hidden; }
+.ndiv { position: relative; z-index: 2; height: 12px; margin-top: -6px; flex: none; display: flex; align-items: center; }
+.ndiv::before { content: ""; flex: 1; border-top: 1px solid hsl(var(--border)); }
+.atabs { display: flex; align-items: center; gap: 6px; padding: 0 8px 4px; flex: none; }
+.tgl { display: inline-flex; min-width: 0; }
+.atab { height: 32px; min-width: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 5px 10px; border: 1px solid hsl(var(--input)); font-size: 14px; line-height: 20px; font-weight: 500; color: hsl(var(--muted-foreground)); }
+.atab + .atab { border-left: 0; }
+.atab:first-child { border-radius: 10px 0 0 10px; } .atab:last-child { border-radius: 0 10px 10px 0; }
+.atab[data-tab="done"] { width: 32px; padding: 0; }
+.atab svg.pi { width: 14px; height: 14px; }
+.atab b { font-size: 12px; line-height: 16px; font-weight: 400; font-variant-numeric: tabular-nums; color: hsl(var(--muted-foreground)); }
+.atab.on { background: hsl(var(--border)); color: hsl(var(--foreground)); }
+.atab.hov { background: hsl(var(--accent)); color: hsl(var(--foreground)); }
+.atabs .asearch { margin-left: auto; }
+.arows { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 4px; padding: 0 8px 8px; }
+.arow { position: relative; flex: none; display: flex; align-items: center; gap: 4px; height: 28px; padding: 3px 4px 3px 6px; border: 1px solid transparent; border-radius: 12px; font-size: 14px; line-height: 20px; }
+.arow .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arow .tr { display: flex; align-items: center; gap: 6px; flex: none; color: hsl(var(--muted-foreground-subtle)); }
+.arow .tr:empty { display: none; }
+.arow .ri { display: grid; place-items: center; } .arow .ri svg.pi { width: 12.25px; height: 12.25px; }
+.arow .rd { width: 8px; height: 8px; border-radius: 999px; background: hsl(var(--highlight)); }
+.arow .rd.wait { background: hsl(var(--warning)); }
+.arow .rmk { display: grid; color: hsl(var(--highlight)); } .arow .rmk svg.loader { width: 12px; height: 12px; }
+.arow.on { background: hsl(var(--border)); }
+.arow.hov { background: hsl(var(--background)); }
+
+/* New Chat (OrganisationNewSession): border-t p-2; Button raised (border-input, bg-card, 14/500, px 12 py 5, gap 6,
+   rounded-md), full width. */
+.sb-new { flex: none; border-top: 1px solid hsl(var(--border)); padding: 8px; }
+.sb .btn.raised, .tbar .btn { height: 32px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 5px 12px; border: 1px solid hsl(var(--input)); border-radius: 10px; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; }
+.sb .btn.raised { background: hsl(var(--card)); color: hsl(var(--foreground)); }
+.sb .btn.raised svg.pi, .tbar .btn svg.pi { width: 14px; height: 14px; }
+.sb .btn.raised.hov { background: hsl(var(--muted)); }
+
+/* Top bar (context-bar.tsx, ui/top-bar.tsx "header"): 52px, bg-card, pl 10 pr 12, gap 8. Ask: outline (transparent,
+   border-input; ink fill on hover). Back and forward: "bar-icon" 32px, muted-foreground-subtle, disabled at 50%. The
+   breadcrumb (ui/breadcrumb.tsx "bar"): 14px muted, gap 6; Home a 24px bar-icon; "/" at 70% with px 2; the workspace
+   a crumb switcher (regular, muted, px 8 py 6); the page "crumb-current" (ink, px 6, gap 6, its icon at 14px). */
+.tbar { height: var(--top-bar-height); flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 10px; background: hsl(var(--card)); font-size: 14px; line-height: 20px; }
+.tbar .tl { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.tbar .tr { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.tbar .btn.out { background: transparent; color: hsl(var(--foreground)); }
+.tbar .btn.out.hov { background: hsl(var(--foreground)); border-color: hsl(var(--foreground)); color: hsl(var(--background)); }
+.tbar .ib24, .tbar .ib32 { color: hsl(var(--muted-foreground-subtle)); }
+.tbar .ib24 svg.pi { width: 12px; height: 12px; } .tbar .ib32 svg.pi { width: 14px; height: 14px; }
+.tbar .ib32.q { color: hsl(var(--muted-foreground)); }
+.tbar .off { opacity: .5; }
+.hist { display: flex; flex: none; }
+.crumbs { list-style: none; margin: 0; padding: 0; min-width: 0; display: flex; align-items: center; gap: 6px; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+.crumbs .sep { padding: 0 2px; color: hsl(var(--muted-foreground) / .7); }
+.crumbs .crb { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 10px; min-width: 0; }
+.crumbs .crb.cur { color: hsl(var(--foreground)); padding: 6px; }
+.crumbs .crb svg.pi { width: 14px; height: 14px; flex: none; }
+.crumbs .crb span { overflow: hidden; text-overflow: ellipsis; }
+.crumbs .crb.hov { background: hsl(var(--accent)); color: hsl(var(--foreground)); }
+
+/* The shared page header (PageHeaderHost): px var(--page-gutter) (Medium: 64px), pt 16 pb 12; a 36px row; the title is
+   Text "display", 24/32 600. */
+.phd { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 16px var(--page-gutter) 12px; background: hsl(var(--card)); }
+.phr { min-height: 36px; display: flex; align-items: center; gap: 8px; }
+.phd h1 { margin: 0; min-width: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pbody { padding: 0 var(--page-gutter) 32px; }
+/* The page beside it: white, square left edge (main bg-card). Title bar px-8 pt-4: 18/28 600, the trail muted. */
+.panel { position: relative; flex: 1; min-width: 0; background: hsl(var(--card)); overflow: hidden; display: flex; flex-direction: column; }
+.panel.both { border-radius: 0; }
+.ptb { padding: 16px 32px 0; }
+.ptb h1 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 18px; line-height: 28px; font-weight: 600; }
+.ptb h1 .s { color: hsl(var(--muted-foreground)); font-weight: 600; }
+.ptb h1 svg { width: 12px; height: 12px; color: hsl(var(--muted-foreground)); }
+.ph { display: flex; align-items: center; gap: 12px; padding: 16px 32px 0; }
+.ph h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -.025em; }
+.ph .right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.tabs { display: flex; align-items: center; gap: 20px; border-bottom: 1px solid hsl(var(--border)); }
+.tab { position: relative; padding: 8px 0; font-weight: 500; color: hsl(var(--muted-foreground)); }
+.tab.on { color: hsl(var(--foreground)); }
+.tab.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: hsl(var(--foreground)); }
+
+/* Buttons (ui/button) */
+.btn { height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 6px; font-weight: 500; white-space: nowrap; border: 1px solid transparent; }
+.btn svg { width: 12px; height: 12px; }
+.btn.pri { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.btn.out { border-color: hsl(var(--input)); background: hsl(var(--background)); }
+.btn.ghost { background: transparent; }
+.btn.sec { background: hsl(var(--secondary)); }
+.btn.h7 { height: 28px; font-size: 12px; padding: 0 10px; }
+.btn.ico { width: 32px; padding: 0; justify-content: center; }
+.btn.round { border-radius: 999px; }
+.badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; border: 1px solid transparent; padding: 2px 10px; font-size: 12px; line-height: 16px; white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 2px 8px; font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; }
+.pill svg { width: 12px; height: 12px; }
+.pill.passed { background: hsl(var(--success) / .1); color: hsl(var(--success)); }
+.pill.failed { background: hsl(var(--destructive) / .1); color: hsl(var(--destructive)); }
+.pill.running { background: hsl(var(--info) / .1); color: hsl(var(--info)); }
+.pill.ready { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); }
+.input { height: 32px; border: 1px solid hsl(var(--input)); border-radius: 6px; background: hsl(var(--background)); display: flex; align-items: center; gap: 8px; padding: 0 10px; color: hsl(var(--muted-foreground)); }
+.card { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 12px; }
+
+/* LleverageLoader: 7x7 mark, lit cells currentColor, unlit border */
+.loader rect.off { fill: hsl(var(--border)); }
+.loader rect.on { fill: currentColor; }
+.app svg.fa { fill: currentColor; stroke: none; }
+
+/* Pierre icons are filled, whatever box they sit in. */
+.app svg.pi, svg.pi { fill: currentColor !important; stroke: none !important; }
+
+/* Radix toast (ui/toast.tsx, toaster.tsx): bottom right, 380px with 16px padding; rounded-lg border bg-card p-4 pr-8
+   shadow-lg; title 14/600, description 14 at 90%; the action is an outline button; an orange 4px bar along the top
+   runs down over 5s. */
+.toastv { position: absolute; right: 0; bottom: 0; width: 380px; padding: 16px; z-index: 40; pointer-events: none; }
+.toast { pointer-events: auto; position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; overflow: hidden; border-radius: 12px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); padding: 16px 32px 16px 16px; box-shadow: 0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1); }
+.toast .tt { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.toast .tt b { font-size: 14px; line-height: 20px; font-weight: 600; }
+.toast .tt span { font-size: 14px; line-height: 20px; opacity: .9; }
+.toast .ta { flex: none; display: inline-flex; align-items: center; border-radius: 10px; border: 1px solid hsl(var(--border)); padding: 5px 12px; font-size: 14px; line-height: 20px; font-weight: 500; }
+.toast .ta.hov { background: hsl(var(--secondary)); }
+.toast .bar { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: hsl(var(--highlight)); transform-origin: left; }
+/* Context menu and popover (ui/menu.ts, ui/popover.tsx): rounded-md border bg-popover shadow-md p-1; items 14px, 8x6. */
+.menu { position: absolute; background: #fff; border: 1px solid hsl(var(--border)); border-radius: 10px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -2px rgb(0 0 0 / .1); padding: 4px; z-index: 30; }
+.menu .mi { display: flex; align-items: center; gap: 8px; border-radius: 8px; padding: 6px 8px; font-size: 14px; line-height: 20px; white-space: nowrap; }
+.menu .mi.hov { background: hsl(var(--accent)); }
+/* The full-width button (ui/page-width-toggle.tsx): outline icon button, 32px, bg-background. */
+.pwt { position: absolute; width: 32px; height: 32px; border-radius: 10px; border: 1px solid hsl(var(--input)); background: hsl(var(--background)); display: grid; place-items: center; color: hsl(var(--foreground)); z-index: 20; }
+.pwt svg { width: 14px; height: 14px; }
+.pwt.hov { background: hsl(var(--foreground)); border-color: hsl(var(--foreground)); color: hsl(var(--background)); }
+.tipb { position: absolute; background: hsl(var(--foreground)); color: #fff; font-size: 12px; line-height: 16px; padding: 4px 8px; border-radius: 8px; white-space: nowrap; z-index: 41; }

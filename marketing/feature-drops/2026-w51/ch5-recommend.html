@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>The Agent's questions come with a recommendation</title>
+<link rel="stylesheet" href="clip.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="chapter.css">
+<link rel="stylesheet" href="parts/agent-page.css">
+<link rel="stylesheet" href="parts/details.css">
+<link rel="stylesheet" href="parts/page.css">
+<link rel="stylesheet" href="parts/pane.css">
+<link rel="stylesheet" href="parts/ask.css">
+<style>
+  /* #12864 (LLE-21762): ask_user questions carry a one-line hint and a recommended option; the multi-question card
+     gets "Use recommended", which fills every untouched question that has one and, when none is left open, submits
+     (ask-user-questions-widget.tsx acceptRecommended). Read at 75dcbda:
+     · Docked in the chat footer above the composer, "bare" layout (no border or padding) with a close X
+       (agent-chat.tsx). The status row above it: the 20px waiting mark and "Waiting for you".
+     · Header row (p-1.5, space-between): step chips "1" "2" "3" (24px, rounded-md, px 6, 12/500 muted; current
+       bg-muted text-foreground; answered ones a 12px PiCheck before the number). Right, 8px apart: "Use recommended"
+       (outline, size sm: 12px, rounded-md, --input border, no icon; only while an untouched question has a
+       recommended option), "{n} of {total} answered" (12px muted), and the X (ghost icon, footer only).
+     · Question 16px bold, leading-snug, p 6px. Hint 12px muted, mx 6, mb 4.
+     · Options: full-width rows, 2px apart, rounded-lg, p 6, gap 10; hover and selected bg-muted. A 24px letter tile
+       (rounded-lg, bg-muted, 12/500 muted; selected or hovered bg-accent text-foreground), the 14px label, and the
+       "Recommended" badge (variant highlight: border highlight/30, bg highlight/10, text highlight, rounded-sm,
+       12/500, px 8 py 1) at the right end. Then the free-text row: a piPencil tile, "Something else", outline "Skip".
+     · Answered: CompletedChoiceCard, right-aligned with a 28px right margin, border, rounded-lg, 12x8, each question
+       as "1. Question" (12px muted) and the answer under it (14/500). */
+  .tp .convo { gap: 20px; }
+  .why { display: inline-block; padding: 1px 8px; border-radius: 999px; background: hsl(var(--muted)); font-size: 12px; line-height: 18px; }
+</style></head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="app" id="app">
+      <div id="sb"></div>
+      <div class="tray"><div class="tp" id="tp">
+        <div class="th"><span class="ttl"><span id="ttlt">Invoice check</span><span data-fa="piChevron"></span></span><span class="ib32 opt" data-fa="piEllipsis"></span>
+          <span class="r"><span class="dets"><span class="ib32" data-fa="piListCheck"></span><span class="ib32" data-fa="piFiles"></span></span><span class="ib32" data-fa="piPictureInPicture"></span><span class="ib32" data-fa="piX"></span></span></div>
+        <div class="convo" id="convo">
+          <div class="um"><span class="uav">TG</span><div class="uc"><div class="ub">Set up a check of supplier invoices against our POs in Exact Online.</div></div></div>
+          <div class="am"><span class="aav" id="aav"></span><div class="ac">
+            <div class="sth"><span class="lbl">Worked for 14s</span><span class="chev" data-lu="chevronRight"></span></div>
+            <p>Invoices come in by email and are booked in Exact Online. Three things decide how the check works. Answer below and I'll build it.</p>
+          </div></div>
+          <div class="ccard" id="cc"></div>
+          <div class="am" id="am2"><span class="aav" id="aav2"></span><div class="ac">
+            <div class="sth"><span class="mk" id="mk"></span><span class="lbl shim" id="lbl">Working</span></div>
+            <p id="rep"></p>
+          </div></div>
+        </div>
+        <div class="foot">
+          <div id="dock">
+            <div class="wst"><span class="mk" id="wmk"></span>Waiting for you</div>
+            <div class="aq" id="aq">
+              <div class="hd"><span class="chips" id="chips"></span><span class="hr"><span class="ur" id="ur">Use recommended</span><span id="cnt">0 of 3 answered</span><span class="x" data-fa="piX"></span></span></div>
+              <div id="qs"></div>
+            </div>
+          </div>
+          <div class="cmp" id="cmp"><span class="cb32" data-lu="plus"></span><div class="tx"><span class="plh">Reply to Lleverage…</span></div><span class="cb32" id="cb"></span></div>
+          <div class="under"><span class="l"><span data-fa="faFolder"></span>Finance</span><span class="r"><b>Sonnet 5.5</b> Medium <span data-lu="chevronDown"></span></span></div>
+        </div>
+      </div></div>
+      <main class="panel" id="panel">
+        <div id="tb"></div>
+        <div id="pg"></div>
+      </main>
+    </div>
+  </div>
+</div>
+<script src="fa-icons.js"></script>
+<script src="app.js"></script>
+<script src="clip.js"></script>
+<script src="chapter.js"></script>
+<script>
+  CHAPTER({ n: 5, total: 5, module: "Agent", footerLeft: "Feature Drop · Week 51",
+    title: "The Agent's questions<br><em>come with a recommendation.</em>",
+    line: "When the Agent asks before it builds, each question says why it matters and marks the answer it recommends. Use recommended answers the rest in one click." });
+  const D = 12.6;
+  window.HOLDS = [[6.2, 0.6], [12.2, 1.3]];
+  const { $, $$, p, out, type } = C;
+
+  const FIN = { pages: [["Overview", "piBoard"], ["Invoices on hold", "piFile"]],
+    sections: [{ name: "Month end", open: true, pages: [["Payment run", "piFile"], ["Open invoices", "piTable"]] }] };
+  $("#sb").outerHTML = APP.sidebar("Invoices on hold", "Finance", { workspaces: ["Order intake", "Finance", "Purchasing"], ...FIN,
+    rows: [["Invoice check", {}], ["Kuipers Hout delivery date", { dot: "new" }], ["Weekly order report", { pin: true }], ["Smit Elektro order", {}], ["Daily open orders", {}]] });
+  $("#tb").outerHTML = APP.topbar(["Finance", { label: "Invoices on hold", icon: "piFile" }], { ask: false, actions: APP.pageActions(), close: true }).replace('id="tbar"', 'id="tb"');
+  const stat = (v, l, c) => `<div class="wcard stat"><div class="sv">${v}</div><div class="sl">${l}</div><div class="sc">${c}</div></div>`;
+  const INV = [["INK-26-0412", "Van Dijk Metaal", "€8,940.00", "No PO"], ["INK-26-0418", "Kuipers Hout", "€6,215.50", "Price difference"], ["INK-26-0421", "Smit Elektro", "€4,780.00", "Quantity difference"],
+    ["INK-26-0427", "Bakker Installatietechniek", "€3,960.25", "No PO"], ["INK-26-0433", "Brouwer Verpakking", "€2,148.00", "Price difference"]];
+  $("#pg").innerHTML = APP.header(["Invoices on hold"]) + `<div class="pbody">
+    <div class="grid g2">${stat("12", "Invoices on hold", "<b class=\"dn\">−3</b> vs previous period")}${stat("€38,240", "Value on hold", "<b class=\"dn\">−€6,120</b> vs previous period")}</div>
+    <div class="grid" style="padding-bottom:0"><div class="wcard"><div class="fc"><div><b>On hold, oldest first</b><small>Data from today at 07:03</small></div></div>
+      <table class="lt"><thead><tr><th>Invoice</th><th>Supplier</th><th class="n">Amount</th><th>Reason</th></tr></thead><tbody>${INV.map(([a, b, c, d]) => `<tr><td>${a}</td><td>${b}</td><td class="n">${c}</td><td><span class="why">${d}</span></td></tr>`).join("")}</tbody></table></div></div></div>`;
+  $$("[data-fa]").forEach((el) => (el.innerHTML = fa(el.dataset.fa)));
+  $$("[data-lu]").forEach((el) => (el.innerHTML = lu(el.dataset.lu)));
+  $("#aav").innerHTML = $("#aav2").innerHTML = APP.logo(); $("#mk").innerHTML = APP.loader(20); $("#wmk").innerHTML = APP.loader(20);
+  $("#cb").innerHTML = fa("faPhoneFlip");
+
+  // The design interview's first round: three independent questions, the strongest option first and recommended.
+  const QS = [
+    { q: "What should each invoice line be checked against?", h: "Goods receipts catch short deliveries. The PO alone is quicker to set up.",
+      o: [["The PO and the goods receipt", 1], ["The PO only"], ["Our price agreements"]] },
+    { q: "Who decides when a line doesn't match?", h: "A request keeps the invoice moving while someone looks at it.",
+      o: [["Mila Jansen, as a request", 1], ["Tom de Groot, as a request"], ["Hold the invoice in Exact Online"]] },
+    { q: "How far off may a price be before it stops?", h: "Most teams start at 2% and tighten it once the check has run for a while.",
+      o: [["2%", 1], ["Any difference"], ["5%"]] },
+  ];
+  const LT = "ABC";
+  $("#qs").innerHTML = QS.map((s, i) => `<div class="st" data-step="${i}"><div class="q">${s.q}</div><div class="hint">${s.h}</div><div class="opts">`
+    + s.o.map(([l, r], j) => `<div class="opt" data-o="${i}-${j}"><span class="ltr">${LT[j]}</span><span class="ol">${l}</span>${r ? '<span class="rec">Recommended</span>' : ""}</div>`).join("")
+    + `<div class="opt"><span class="ltr">${pi("piPencil")}</span><span class="ol oth">Something else</span><span class="skip">Skip</span></div></div></div>`).join("");
+  const chips = (step, done) => { $("#chips").innerHTML = QS.map((_, i) => `<span class="chip${i === step ? " on" : ""}">${done.includes(i) ? pi("piCheck") : ""}${i + 1}</span>`).join(""); };
+  const ANS = ["The PO and the goods receipt", "Mila Jansen, as a request", "2%"];
+  $("#cc").innerHTML = QS.map((s, i) => `<div><div class="qq">${i + 1}. ${s.q}</div><div class="aa">${ANS[i]}</div></div>`).join("");
+  const R = "Building the invoice check: each line against its PO and goods receipt in Exact Online, 2% on price, and a request to Mila Jansen when a line is off.";
+
+  const app = $("#app");
+  const at = (el, fx = 0.5, fy = 0.5) => { const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(), s = a.width / 1280;
+    return [(r.left - a.left + r.width * fx) / s, (r.top - a.top + r.height * fy) / s]; };
+  const showStep = (k) => $$("#qs .st").forEach((s, i) => (s.style.display = i === k ? "" : "none"));
+  // Measure in the final layouts: step 1 for the first option, step 2 for Use recommended.
+  let phase = -1;
+  const L = (k) => {   // 0: question 1 open. 1: question 2 open. 2: answered, the Agent working.
+    if (k === phase) return; phase = k;
+    $("#dock").style.display = k < 2 ? "" : "none";
+    $("#cc").style.display = $("#am2").style.display = k === 2 ? "" : "none";
+    showStep(k === 1 ? 1 : 0); chips(k === 1 ? 1 : 0, k === 1 ? [0] : []);
+    $("#cnt").textContent = `${k === 1 ? 1 : 0} of 3 answered`;
+  };
+  // The pane is widened (people resize it; it's remembered) so that a zoom edge to edge on it shows the whole foot:
+  // the zoom's top then falls in the conversation's 16px bottom padding, never through a line of text.
+  const VW0 = C.STAGE_W, VH0 = C.STAGE_H;
+  L(0); for (let i = 0; i < 4; i++) { const s0 = app.getBoundingClientRect().width / 1280, fh = $("#tp .foot").getBoundingClientRect().height / s0;
+    $(".tray").style.setProperty("--tray-w", Math.round((fh + 8) * VW0 / VH0) + "px"); }   // again: the hints wrap less once wider
+  const P = { a: at($('[data-o="0-0"]'), 0.3) };
+  L(1); P.ur = at($("#ur"));
+  L(2); L(0);
+  const tp = at($("#tp"), 0, 0), tpE = at($("#tp"), 1, 1);
+  const VW = C.STAGE_W, VH = C.STAGE_H, FIT = Math.min(VW / 1280, VH / C.APP_H) * 0.98;
+  const fit = (x0, y0, x1, y1) => { const s = Math.min(VW / (x1 - x0), VH / (y1 - y0)); return [(x0 + x1) / 2, (y0 + y1) / 2 + (VH / s - (y1 - y0)) / 2, s]; };
+  // The one zoom: the agent pane edge to edge, its foot (the questions and the composer), while they are answered;
+  // back to the full view as the answers go in.
+  const zs = VW / (tpE[0] - tp[0]), ZOOM = [(tp[0] + tpE[0]) / 2, tpE[1] - VH / zs / 2, zs];
+  const FULL = [640, C.APP_H / 2, FIT];
+  const T1 = 4.6, T2 = 8.0;   // pick the first answer; Use recommended
+  const cam = C.camera(app, VW, VH, [[0, ...FULL], [2.3, ...FULL], [2.9, ...ZOOM], [T2 + 0.2, ...ZOOM], [T2 + 0.8, ...FULL], [D, ...FULL]]);
+  const F = (t, [x, y]) => { const m = cam(t).map(x, y); return [C.STAGE_X + m[0], C.STAGE_Y + m[1]]; };
+  const OFF = (fx) => [C.W * fx, C.H + 40];
+  const cur = C.cursor([[3.7, ...OFF(0.4)], [4.3, ...F(4.3, P.a)], [T1, ...F(T1, P.a), true], [5.0, ...F(5.0, P.a)], [5.6, ...OFF(0.45)],
+    [7.1, ...OFF(0.6)], [7.75, ...F(7.75, P.ur)], [T2, ...F(T2, P.ur), true], [8.35, ...F(8.35, P.ur)], [8.9, ...OFF(0.65)]]);
+  const cap = C.captions([
+    [1.9, 6.6, "Each question says why it matters.<br><em>The best answer is marked.</em>"],
+    [6.9, 99, "Happy with the rest?<br><em>Use recommended answers them all.</em>"],
+  ]);
+  cam(0);
+  C.run(D, (t) => {
+    cap(t); cam(t); cur(t);
+    const k = t < T1 + 0.08 ? 0 : t < T2 + 0.12 ? 1 : 2; L(k);
+    APP.drive($("#wmk"), "agent", t);
+    if (k === 0) { const o = $('[data-o="0-0"]'); o.classList.toggle("hov", t >= 4.25); o.classList.toggle("sel", t >= T1); }
+    if (k === 1) $("#ur").classList.toggle("hov", t >= 7.7);
+    if (k === 2) {
+      $("#cc").style.opacity = out(p(t, T2 + 0.12, T2 + 0.42));
+      $("#cc").style.transform = `translateY(${(1 - out(p(t, T2 + 0.12, T2 + 0.42))) * 6}px)`;
+      const done = t >= 10.6;
+      APP.drive($("#mk"), "working", t); $("#mk").style.display = done ? "none" : "";
+      $("#lbl").textContent = done ? "Worked for 9s" : "Working"; $("#lbl").classList.toggle("shim", !done);
+      $("#lbl").style.backgroundPosition = `${200 - ((t / 2) % 1) * 200}% 0`;
+      type($("#rep"), R, t, 9.4, 10.3, null);
+      $("#cb").innerHTML = done ? fa("faPhoneFlip") : lu("loader2", "", `transform:rotate(${(t * 360) % 360}deg)`);
+      $("#cb").className = done ? "cb32" : "cb32 sec";
+    }
+  });
+</script>
+</body></html>

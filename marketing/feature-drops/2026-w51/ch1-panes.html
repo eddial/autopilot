@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Every chat keeps the page beside it</title>
+<link rel="stylesheet" href="clip.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="chapter.css">
+<link rel="stylesheet" href="parts/agent-page.css">
+<link rel="stylesheet" href="parts/details.css">
+<link rel="stylesheet" href="parts/page.css">
+<link rel="stylesheet" href="parts/pane.css">
+<style>
+  /* #12828 three panes (with #12841, #12881, #12882), read at 75dcbda:
+     · A chat remembers the page beside it (tray-chat-address.tsx, localStorage lleverage:chat-page:<threadId>): a
+       plain click on a chat in the sidebar list (organisation-foot.tsx) opens that page with ?chat=<id>, so the agent
+       pane switches chat and the page pane brings its page back.
+     · Close page (context-bar.tsx: bar-icon piX, "Close page", only while the agent pane is beside the page) goes to
+       …/agent: chat-only. The pane becomes "agent-tray-full": the full room, no border or radius, the conversation
+       and composer centred at 768px. #12881: the page pane closes at once; #12882: the page slides beside the pane.
+     · In chat-only the pane's header loses Float and Close agent and shows Show page (piSidebar) at its far right. */
+  .tray { transition: none; }
+  .tp .convo { gap: 20px; }
+  .tp .convo, .tp .foot { max-width: 768px; margin-left: auto; margin-right: auto; }
+  .why { display: inline-block; padding: 1px 8px; border-radius: 999px; background: hsl(var(--muted)); font-size: 12px; line-height: 18px; }
+  .why.ok { background: hsl(142 40% 92%); color: hsl(142 45% 28%); }
+  .panel { overflow: hidden; }
+  #paneSlot { flex: 1; min-width: 0; display: flex; overflow: hidden; }
+  #panel { flex: none; }
+  .ib32.hov { background: hsl(var(--accent)); color: hsl(var(--foreground)); }
+</style></head>
+<body>
+<div class="frame">
+  <div class="stage">
+    <div class="app" id="app">
+      <div id="sb"></div>
+      <div class="tray" id="tray"><div class="tp" id="tp">
+        <div class="th"><span class="ttl"><span id="ttlt"></span><span data-fa="piChevron"></span></span><span class="ib32 opt" data-fa="piEllipsis"></span>
+          <span class="r"><span class="dets"><span class="ib32" data-fa="piListCheck"></span><span class="ib32" data-fa="piFiles"></span></span>
+            <span class="ib32" id="flt" data-fa="piPictureInPicture"></span><span class="ib32" id="cla" data-fa="piX"></span><span class="ib32" id="shw" data-fa="piSidebar"></span></span></div>
+        <div class="convo" id="convo"></div>
+        <div class="foot">
+          <div class="cmp"><span class="cb32" data-lu="plus"></span><div class="tx"><span class="plh">Reply to Lleverage…</span></div><span class="cb32" id="cb"></span></div>
+          <div class="under"><span class="l"><span data-fa="faFolder"></span>Order intake</span><span class="r"><b>Sonnet 5.5</b> Medium <span data-lu="chevronDown"></span></span></div>
+        </div>
+      </div></div>
+      <div id="paneSlot"><main class="panel" id="panel">
+        <div id="tb"></div>
+        <div id="pg"></div>
+      </main></div>
+    </div>
+  </div>
+</div>
+<script src="fa-icons.js"></script>
+<script src="app.js"></script>
+<script src="clip.js"></script>
+<script src="chapter.js"></script>
+<script>
+  CHAPTER({ n: 1, total: 5, module: "Agent", footerLeft: "Feature Drop · Week 51",
+    title: "Every chat keeps<br><em>the page beside it.</em>",
+    line: "The Agent sits beside the page you work on, and each chat remembers its page: switch chats and the page comes back with it. Close the page and the chat takes the full width." });
+  const D = 13.4;
+  window.HOLDS = [[6.0, 0.8], [10.0, 0.7], [13.2, 1.2]];
+  const { $, $$, p, out, io } = C;
+
+  // Two chats, each with the page it was opened beside.
+  const ROWS = (on) => [["Kuipers Hout delivery date", {}], ["Weekly order report", { pin: true }], ["Invoices waiting on a PO", {}], ["Smit Elektro order", {}],
+    ["Price check Van Dijk Metaal", {}], ["Daily open orders", {}], ["Returns from Brouwer Verpakking", {}]];
+  const SB = (page, chat) => APP.sidebar(page, "Order intake", { rows: ROWS(), tab: "chats" }).replace(`data-row="${chat}"`, `data-row="${chat}" data-cur="1"`);
+  const CHATS = {
+    a: { title: "Kuipers Hout delivery date", page: "Order desk", icon: "piFile",
+      q: "When does Kuipers Hout deliver order SO-24817?",
+      r: "Kuipers Hout confirmed delivery for Thursday 17 December. I've set that date on SO-24817 in Exact Online, and it shows in Order desk." },
+    b: { title: "Weekly order report", page: "Overview", icon: "piBoard",
+      q: "How did order intake do this week?",
+      r: "153 orders this week, 3% more than last week. 21 are waiting on a PO, most of them from Van Dijk Metaal (6) and Kuipers Hout (5). Handling time is down 2 minutes to 22." },
+  };
+  const convo = (c) => `<div class="um"><span class="uav">EV</span><div class="uc"><div class="ub">${c.q}</div></div></div>
+    <div class="am"><span class="aav">${APP.logo()}</span><div class="ac"><div class="sth"><span class="lbl">Worked for 6s</span><span class="chev">${lu("chevronRight")}</span></div><p>${c.r}</p></div></div>`;
+  const stat = (v, l, c) => `<div class="wcard stat"><div class="sv">${v}</div><div class="sl">${l}</div><div class="sc">${c}</div></div>`;
+  const ORD = [["SO-24817", "Kuipers Hout", "€6,480.00", "17 Dec", "Confirmed", 1], ["SO-24822", "Van Dijk Metaal", "€12,215.50", "18 Dec", "Waiting on PO"], ["SO-24830", "Smit Elektro", "€4,780.00", "16 Dec", "Confirmed", 1],
+    ["SO-24841", "Brouwer Verpakking", "€2,148.00", "21 Dec", "Waiting on PO"], ["SO-24846", "De Vries Bouw", "€3,960.25", "17 Dec", "Confirmed", 1], ["SO-24851", "Bakker Installatietechniek", "€8,940.00", "22 Dec", "Waiting on PO"]];
+  const PAGE_A = APP.header(["Order desk"]) + `<div class="pbody"><div class="grid" style="padding-bottom:0"><div class="wcard"><div class="fc"><div><b>Open orders</b><small>From Exact Online, today at 07:03</small></div></div>
+    <table class="lt"><thead><tr><th>Order</th><th>Customer</th><th>Delivery</th><th>Status</th></tr></thead><tbody>${ORD.map(([a, b, c, d, e, ok]) => `<tr><td>${a}</td><td>${b}</td><td>${d}</td><td><span class="why${ok ? " ok" : ""}">${e}</span></td></tr>`).join("")}</tbody></table></div></div></div>`;
+  const PO = [["Van Dijk Metaal", 6], ["Kuipers Hout", 5], ["Smit Elektro", 4], ["Bakker Installatietechniek", 3], ["Brouwer Verpakking", 2]];
+  const PAGE_B = APP.header(["Overview"]) + `<div class="pbody"><div class="grid g2">${stat("153", "Orders this week", "<b class=\"up\">+3%</b> vs previous period")}${stat("21", "Waiting on a PO", "<b class=\"dn\">−2</b> vs previous period")}</div>
+    <div class="grid" style="padding-bottom:0"><div class="wcard"><div class="fc"><div><b>Waiting on a PO, by customer</b><small>Data from today at 07:03</small></div></div><div class="hbars">${PO.map(([n, v]) => `<div class="r"><span class="nm">${n}</span><span class="tr"><span class="bar" style="width:${(v / 6) * 92}%"></span></span></div>`).join("")}</div></div></div></div>`;
+  const TB = (c) => APP.topbar(["Order intake", { label: c.page, icon: c.icon }], { ask: false, actions: APP.pageActions(), close: true }).replace('id="tbar"', 'id="tb"');
+
+  $$("[data-fa]").forEach((el) => (el.innerHTML = fa(el.dataset.fa)));
+  $$("[data-lu]").forEach((el) => (el.innerHTML = lu(el.dataset.lu)));
+  $("#cb").innerHTML = fa("faPhoneFlip");
+
+  const app = $("#app");
+  const at = (el, fx = 0.5, fy = 0.5) => { const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(), s = a.width / 1280;
+    return [(r.left - a.left + r.width * fx) / s, (r.top - a.top + r.height * fy) / s]; };
+  // States. 0: chat a beside Order desk. 1: chat b beside Overview. 2: chat b alone (chat-only).
+  const TRAY = 411, ROOM = 1280 - 252, PANEL_W = ROOM - TRAY;
+  let phase = -1;
+  const L = (k) => {
+    if (k === phase) return; phase = k;
+    const c = k === 0 ? CHATS.a : CHATS.b;
+    $("#sb").outerHTML = SB(c.page === "Overview" && k === 2 ? "" : c.page, c.title).replace('<aside class="sb"', '<aside class="sb" id="sb"');
+    const cur = $(`[data-row="${c.title}"]`); if (cur) cur.classList.add("on");
+    $("#ttlt").textContent = c.title; $("#convo").innerHTML = convo(c);
+    $("#tb").outerHTML = TB(c); $("#pg").innerHTML = c === CHATS.a ? PAGE_A : PAGE_B;
+    $("#panel").style.width = PANEL_W + "px";
+    $("#flt").style.display = $("#cla").style.display = k < 2 ? "" : "none"; $("#shw").style.display = k === 2 ? "" : "none";
+  };
+  const setTray = (w) => { $("#tray").style.width = w + "px"; $("#tray").classList.toggle("full", w >= ROOM - 0.5); };
+  L(0); setTray(TRAY); const P = { row: at($('[data-row="Weekly order report"]'), 0.35) };
+  L(1); P.close = at($("#closeb"));
+  L(2); setTray(ROOM); P.show = at($("#shw"));
+  L(0); setTray(TRAY);
+  const VW = C.STAGE_W, VH = C.STAGE_H, FIT = Math.min(VW / 1280, VH / C.APP_H) * 0.98;
+  const FULL = [640, C.APP_H / 2, FIT];
+  // No zoom: the panes themselves are the point, so the full view throughout.
+  const cam = C.camera(app, VW, VH, [[0, ...FULL], [D, ...FULL]]);
+  const F = (t, [x, y]) => { const m = cam(t).map(x, y); return [C.STAGE_X + m[0], C.STAGE_Y + m[1]]; };
+  const OFF = (fx) => [C.W * fx, C.H + 40];
+  const T1 = 4.4, T2 = 8.3;   // the chat in the sidebar; Close page
+  const cur = C.cursor([[3.5, ...OFF(0.2)], [4.1, ...F(4.1, P.row)], [T1, ...F(T1, P.row), true], [4.8, ...F(4.8, P.row)], [5.4, ...OFF(0.25)],
+    [7.4, ...OFF(0.85)], [8.0, ...F(8.0, P.close)], [T2, ...F(T2, P.close), true], [8.7, ...F(8.7, P.close)], [9.3, ...OFF(0.8)]]);
+  const cap = C.captions([
+    [1.9, 6.4, "Switch to another chat.<br><em>Its page comes back with it.</em>"],
+    [6.7, 99, "Close the page.<br><em>The chat takes the full width.</em>"],
+  ]);
+  cam(0);
+  C.run(D, (t) => {
+    cap(t); cam(t); cur(t);
+    const k = t < T1 + 0.05 ? 0 : t < T2 + 0.05 ? 1 : 2; L(k);
+    if (k === 0) $('[data-row="Weekly order report"]').classList.toggle("hov", t >= 4.05);
+    // The new chat and its page fade in together.
+    $("#convo").style.opacity = k === 1 ? out(p(t, T1 + 0.05, T1 + 0.3)) : 1;
+    $("#pg").style.opacity = k === 1 ? out(p(t, T1 + 0.05, T1 + 0.3)) : 1;
+    $("#tb").style.opacity = k === 1 ? out(p(t, T1 + 0.05, T1 + 0.3)) : 1;
+    if (k === 1) $("#closeb").classList.toggle("hov", t >= 7.95);
+    // Chat-only: the pane grows over the page's room (300ms, ease-soft) while the page slides out to the right.
+    const g = k === 2 ? io(p(t, T2 + 0.05, T2 + 0.4)) : 0;
+    setTray(TRAY + (ROOM - TRAY) * g);
+    $("#tp").style.borderTopRightRadius = $("#tp").style.borderBottomRightRadius = 12 * (1 - g) + "px";
+  });
+</script>
+</body></html>
